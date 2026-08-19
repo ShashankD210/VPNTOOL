@@ -1,0 +1,37 @@
+services:
+  intake-app:
+    build: ./app
+    container_name: bbp-vdp-intake
+    environment:
+      # CHANGE THESE before deploying:
+      - SECRET_KEY=change_this_to_a_long_random_string
+      - ADMIN_USERNAME=admin
+      # Generate with: python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_PASSWORD'))"
+      - ADMIN_PASSWORD_HASH=pbkdf2:sha256:600000$$changeme$$replacewithrealhash
+      - DB_PATH=/data/submissions.db
+    volumes:
+      - ./data:/data
+      - ../docs:/app/static/docs:ro
+    restart: unless-stopped
+    networks:
+      - intake_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: bbp-vdp-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data/caddy_data:/data
+      - ./data/caddy_config:/config
+    restart: unless-stopped
+    networks:
+      - intake_net
+    depends_on:
+      - intake-app
+
+networks:
+  intake_net:
+    driver: bridge

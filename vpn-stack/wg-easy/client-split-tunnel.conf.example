@@ -1,0 +1,25 @@
+# Example split-tunnel client config.
+# Download the full config from the wg-easy dashboard first, then edit
+# the AllowedIPs line as shown below - everything else stays the same.
+
+[Interface]
+PrivateKey = <client_private_key>
+Address = 10.8.0.2/24
+# Omit or customize DNS if you don't want DNS queries routed through the tunnel
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = <server_public_key>
+Endpoint = your.server.ip:51820
+PersistentKeepalive = 25
+
+# --- Choose ONE of the AllowedIPs options below ---
+
+# Full tunnel (all traffic via VPN):
+# AllowedIPs = 0.0.0.0/0, ::/0
+
+# Only reach home/office LAN:
+# AllowedIPs = 192.168.1.0/24
+
+# Only reach VPN peers + one internal server:
+AllowedIPs = 10.8.0.0/24, 192.168.1.50/32

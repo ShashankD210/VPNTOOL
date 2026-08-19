@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  # Add additional nodes here if you install node-exporter on other mesh members:
+  # - job_name: 'remote-node-1'
+  #   static_configs:
+  #     - targets: ['192.168.1.50:9100']

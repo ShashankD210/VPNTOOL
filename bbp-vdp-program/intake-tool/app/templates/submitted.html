@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Report Submitted{% endblock %}
+{% block content %}
+<h1>Report received</h1>
+<p class="sub">Thank you — our security team will review this shortly.</p>
+<div class="card">
+  <p>Your reference number is:</p>
+  <p style="font-family: var(--mono); font-size: 20px; color: var(--accent); font-weight: 700;">
+    {{ ticket_ref }}
+  </p>
+  <p class="hint">Keep this for your records. Reference it in any follow-up emails to security@yourdomain.com.</p>
+  <a href="{{ url_for('index') }}" class="btn">Submit another report</a>
+</div>
+{% endblock %}

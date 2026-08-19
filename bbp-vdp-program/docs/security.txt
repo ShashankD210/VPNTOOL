@@ -1,0 +1,15 @@
+# security.txt — RFC 9116
+# Host this file at:
+#   https://yourdomain.com/.well-known/security.txt
+#
+# Sign it with your PGP key for authenticity (recommended).
+
+Contact: mailto:security@yourdomain.com
+Contact: https://yourdomain.com/security/report
+Expires: 2027-07-10T00:00:00.000Z
+Encryption: https://yourdomain.com/pgp-key.txt
+Acknowledgments: https://yourdomain.com/security/thanks
+Preferred-Languages: en
+Canonical: https://yourdomain.com/.well-known/security.txt
+Policy: https://yourdomain.com/security/vdp-policy
+Hiring: https://yourdomain.com/careers/security

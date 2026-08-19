@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Triage Dashboard{% endblock %}
+{% block content %}
+<h1>Triage dashboard</h1>
+<p class="sub">All incoming VDP/BBP submissions.</p>
+
+<div class="stat-row">
+  {% for s in states %}
+    <div class="stat">
+      <div class="num">{{ counts[s] }}</div>
+      <div class="label">{{ s }}</div>
+    </div>
+  {% endfor %}
+</div>
+
+<form class="filters" method="GET">
+  <select name="state" onchange="this.form.submit()">
+    <option value="">All states</option>
+    {% for s in states %}
+      <option value="{{ s }}" {% if state_filter == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="program" onchange="this.form.submit()">
+    <option value="">All programs</option>
+    {% for p in program_types %}
+      <option value="{{ p }}" {% if program_filter == p %}selected{% endif %}>{{ p }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Ticket</th>
+        <th>Program</th>
+        <th>Title</th>
+        <th>Asset</th>
+        <th>Severity</th>
+        <th>State</th>
+        <th>Submitted</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in submissions %}
+      <tr onclick="window.location='{{ url_for('submission_detail', sub_id=s['id']) }}'" style="cursor:pointer;">
+        <td class="ticket-ref">{{ s['ticket_ref'] }}</td>
+        <td>{{ s['program_type'] }}</td>
+        <td>{{ s['title'] }}</td>
+        <td>{{ s['asset'] }}</td>
+        <td><span class="pill pill-{{ s['severity'] | replace(' ', '.') }}">{{ s['severity'] }}</span></td>
+        <td><span class="pill pill-{{ s['state'] | replace(' ', '.') }}">{{ s['state'] }}</span></td>
+        <td>{{ s['created_at'][:10] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="color: var(--muted);">No submissions match this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
