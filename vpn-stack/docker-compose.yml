@@ -3,7 +3,7 @@ services:
     image: ghcr.io/wg-easy/wg-easy:15.5.0
     container_name: wg-easy
     volumes:
-      # Keep the old v14 data backed up separately; v15 imports wg0.json in its setup wizard.
+      # Keep legacy v14 data untouched; v15 imports wg0.json in its setup wizard.
       - ./data/wg-easy-v15:/etc/wireguard
       - /lib/modules:/lib/modules:ro
     ports:
@@ -65,6 +65,15 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_SECURITY_COOKIE_SECURE: "true"
       GF_SECURITY_COOKIE_SAMESITE: "lax"
+      GF_AUTH_GENERIC_OAUTH_ENABLED: ${GRAFANA_OIDC_ENABLED:-false}
+      GF_AUTH_GENERIC_OAUTH_NAME: ${GRAFANA_OIDC_NAME:-Company SSO}
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: ${GRAFANA_OIDC_CLIENT_ID:-}
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: ${GRAFANA_OIDC_CLIENT_SECRET:-}
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: ${GRAFANA_OIDC_AUTH_URL:-}
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: ${GRAFANA_OIDC_TOKEN_URL:-}
+      GF_AUTH_GENERIC_OAUTH_API_URL: ${GRAFANA_OIDC_API_URL:-}
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "false"
     volumes:
       - ./data/grafana:/var/lib/grafana
     restart: unless-stopped
