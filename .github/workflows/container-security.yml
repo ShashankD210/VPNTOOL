@@ -44,7 +44,7 @@ jobs:
       - name: Build intake application image
         run: |
           docker compose -p vpntool-intake -f bbp-vdp-program/intake-tool/docker-compose.yml build intake-app
-          IMAGE_ID="$(docker compose -p vpntool-intake -f bbp-vdp-program/intake-tool/docker-compose.yml images -q intake-app)"
+          IMAGE_ID="$(docker image inspect --format '{{.Id}}' vpntool-intake-intake-app:latest)"
           test -n "$IMAGE_ID"
           echo "INTAKE_IMAGE_ID=$IMAGE_ID" >> "$GITHUB_ENV"
 
