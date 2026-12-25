@@ -106,7 +106,8 @@ vpn-stack/
 ## Security checklist
 - [ ] Changed `PASSWORD` in `vpn-stack/docker-compose.yml` to a strong value
 - [ ] Port `51821` (wg-easy raw UI) is NOT publicly exposed
-- [ ] Grafana default password changed
+- [ ] Unique Grafana admin password configured in the private `vpn-stack/.env`
+- [ ] Node Exporter port 9100 is not exposed on the public host
 - [ ] Caddyfile IP-allowlist or Basic Auth enabled if extra restriction needed
 - [ ] Backup tarball tested via a restore drill on a fresh VPS
 - [ ] `check-wg.sh` cron confirmed to actually send alert emails (test it)
@@ -185,8 +186,9 @@ significantly, consider migrating to one of those platforms.
    ```bash
    python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_REAL_PASSWORD'))"
    ```
-   Put the output in `ADMIN_PASSWORD_HASH` and generate a separate random
-   `SECRET_KEY` (e.g. `openssl rand -hex 32`). The app refuses to start if
+   Put the output in `ADMIN_PASSWORD_HASH` in the `.env` file, wrapped in
+   single quotes so Compose treats the hash literally. Generate a separate
+   random `SECRET_KEY` (e.g. `openssl rand -hex 32`). The app refuses to start if
    either required secret is missing. CSRF protection, login/submission rate
    limits, secure session cookies, request-size limits, and input validation
    are enabled by default.
