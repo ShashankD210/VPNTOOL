@@ -38,6 +38,27 @@ if [[ ! -f "$STAGING/config.tar.gz" || ! -d "$STAGING/volumes" ]]; then
   exit 1
 fi
 
+# Validate nested config archive and ensure every declared named volume has a snapshot.
+CONFIG_LISTING="$(tar -tzf "$STAGING/config.tar.gz")"
+if printf '%s\\n' "$CONFIG_LISTING" | grep -Eq '(^/|(^|/)\\.\\.(/|$))'; then
+  echo "Config archive contains an unsafe path." >&2
+  exit 1
+fi
+mkdir -p "$STAGING/config"
+tar -xzf "$STAGING/config.tar.gz" -C "$STAGING/config"
+RESTORE_CONFIG_DIR="$STAGING/config/$(basename "$NETMAKER_DIR")"
+if [[ ! -f "$RESTORE_CONFIG_DIR/docker-compose.yml" || ! -f "$RESTORE_CONFIG_DIR/netmaker.env" ]]; then
+  echo "Config archive does not contain docker-compose.yml and netmaker.env." >&2
+  exit 1
+fi
+mapfile -t EXPECTED_VOLUMES < <(cd "$RESTORE_CONFIG_DIR" && docker compose config --format json | jq -r --arg project "$(basename "$NETMAKER_DIR")" '. as $root | ($root.name // $project) as $p | (.volumes // {}) | to_entries[] | (.value.name // ($p + "_" + .key))')
+for volume in "${EXPECTED_VOLUMES[@]}"; do
+  if [[ ! -f "$STAGING/volumes/$volume.tar.gz" ]]; then
+    echo "Backup is missing named volume snapshot: $volume" >&2
+    exit 1
+  fi
+done
+
 # Preserve current config for manual rollback; volumes are replaced below.
 if [[ -f "$NETMAKER_DIR/docker-compose.yml" ]]; then
   (cd "$NETMAKER_DIR" && docker compose down)
@@ -46,13 +67,17 @@ if [[ -d "$NETMAKER_DIR" ]]; then
   mv "$NETMAKER_DIR" "$OLD_CONFIG"
 fi
 mkdir -p "$(dirname "$NETMAKER_DIR")"
-tar -xzf "$STAGING/config.tar.gz" -C "$(dirname "$NETMAKER_DIR")"
+cp -a "$RESTORE_CONFIG_DIR" "$NETMAKER_DIR"
 
 for volume_archive in "$STAGING"/volumes/*.tar.gz; do
   [[ -f "$volume_archive" ]] || continue
   volume="$(basename "$volume_archive" .tar.gz)"
   if [[ ! "$volume" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
     echo "Unexpected Docker volume name in backup: $volume" >&2
+    exit 1
+  fi
+  if tar -tzf "$volume_archive" | grep -Eq '(^/|(^|/)\\.\\.(/|$))'; then
+    echo "Volume archive contains an unsafe path: $volume" >&2
     exit 1
   fi
   docker volume create "$volume" >/dev/null
