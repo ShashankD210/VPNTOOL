@@ -49,11 +49,11 @@ The Flask application provides a public vulnerability submission form and a pass
    ```
 5. Start with `docker compose up -d --build`. Redis is isolated on an internal data network and provides shared rate-limit storage. The app container has a read-only root filesystem and explicit resource limits.
 6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
-7. Schedule `scripts/backup-intake-db.sh` and test restoring the resulting encrypted SQLite snapshot into a staging instance.
+7. Schedule `bash scripts/backup-intake-db.sh` and test `bash scripts/restore-intake-db.sh [snapshot]` using an encrypted SQLite snapshot in a staging instance.
 
 ## CI and dependency maintenance
 
-GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks shell script syntax, audits Python dependencies, and scans repository misconfiguration/vulnerabilities. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
+GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks recovery-script syntax, audits Python dependencies, scans source with CodeQL, and scans pinned container images and the repository for secrets. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
 
 ## Production gate
 
