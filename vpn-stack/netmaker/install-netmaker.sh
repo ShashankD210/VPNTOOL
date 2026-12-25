@@ -64,7 +64,7 @@ set_env_value() {
 
 DOMAIN="$(sed -n 's/^NM_DOMAIN=//p' "$ENV_FILE" | head -n1 | sed -E "s/^['\"]|['\"]$//g" | tr -d '[:space:]')"
 if [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
-  CURRENT_CORS="$(sed -n 's/^CORS_ALLOWED_ORIGIN=//p' "$ENV_FILE" | head -n1 | tr -d " '\"[:space:]")"
+  CURRENT_CORS="$(sed -n 's/^CORS_ALLOWED_ORIGIN=//p' "$ENV_FILE" | head -n1 | sed -E "s/^['"]|['"]$//g" | tr -d '[:space:]')"
   if [[ -z "$CURRENT_CORS" || "$CURRENT_CORS" == "*" ]]; then
     set_env_value "CORS_ALLOWED_ORIGIN" "https://dashboard.$DOMAIN"
   fi
@@ -77,7 +77,7 @@ set_env_value "DISPLAY_KEYS" "off"
 
 # Fail closed for SSO self-registration until an administrator sets the
 # organization's exact email domain(s) in netmaker.env.
-CURRENT_ALLOWED_DOMAINS="$(sed -n 's/^ALLOWED_EMAIL_DOMAINS=//p' "$ENV_FILE" | head -n1 | tr -d " '\"[:space:]")"
+CURRENT_ALLOWED_DOMAINS="$(sed -n 's/^ALLOWED_EMAIL_DOMAINS=//p' "$ENV_FILE" | head -n1 | sed -E "s/^['"]|['"]$//g" | tr -d '[:space:]')"
 if [[ -z "$CURRENT_ALLOWED_DOMAINS" || "$CURRENT_ALLOWED_DOMAINS" == "*" ]]; then
   set_env_value "ALLOWED_EMAIL_DOMAINS" "REPLACE_WITH_YOUR_ORG_DOMAIN"
   echo "ACTION REQUIRED: replace ALLOWED_EMAIL_DOMAINS in netmaker.env before enabling OAuth/SSO."
