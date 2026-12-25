@@ -18,5 +18,6 @@ RUN go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0 \
 FROM ${CADDY_BASE}
 RUN apk upgrade --no-cache
 COPY --from=build /out/caddy /usr/bin/caddy
+USER caddy
 LABEL org.opencontainers.image.title="Caddy hardened rebuild"
 LABEL org.opencontainers.image.version="2.11.9-hardened"
