@@ -53,7 +53,7 @@ The Flask application provides a public vulnerability submission form and a pass
 
 ## CI and dependency maintenance
 
-GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks recovery-script syntax, audits Python dependencies, scans source with CodeQL, and scans pinned container images and the repository for secrets. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
+GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks recovery-script syntax, audits Python dependencies, scans source with CodeQL, and scans pinned container images and the repository for secrets. The container scan also builds the intake image from the pinned Python base. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
 
 ## Production gate
 
