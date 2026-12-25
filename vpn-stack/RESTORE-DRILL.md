@@ -7,7 +7,7 @@ A successful archive creation is not proof of recoverability. Perform this drill
 ```sh
 cd vpn-stack
 sudo ./scripts/backup-vpn.sh
-sudo ./scripts/verify-backup.sh /backups/vpn-backup-YYYY-MM-DD.tar.gz
+sudo bash ./scripts/verify-backup.sh /backups/vpn-backup-YYYY-MM-DD.tar.gz
 ```
 
 The archive contains the old and v15 wg-easy data directories when present, stack configuration, and monitoring configuration. Keep the archive encrypted at rest and copy it off-host. The archive may contain VPN private keys; restrict access accordingly. Keep `.env` and the UI-exported `wg0.json` in a separate encrypted secret backup.
