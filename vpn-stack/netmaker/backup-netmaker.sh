@@ -50,8 +50,8 @@ STAGING="$(mktemp -d "$BACKUP_DIR/.netmaker-stage.XXXXXX")"
 mkdir -p "$STAGING/volumes"
 
 # Stop writers so SQLite/MQTT and monitoring volumes are captured consistently.
-docker compose stop
 STOPPED=1
+docker compose stop
 
 tar -czf "$STAGING/config.tar.gz" -C "$(dirname "$NETMAKER_DIR")" "$(basename "$NETMAKER_DIR")"
 printf '%s\n' "Netmaker volume snapshot $(date -Is)" > "$STAGING/manifest.txt"
