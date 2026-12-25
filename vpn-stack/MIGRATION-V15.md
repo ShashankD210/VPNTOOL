@@ -22,7 +22,8 @@ Official migration guide: https://wg-easy.github.io/wg-easy/v15.4/advanced/migra
    Do not delete `data/wg-easy`.
 2. Pull and start the reviewed v15 image:
    ```sh
-   docker compose pull
+   docker compose pull caddy node-exporter prometheus grafana
+   docker compose build wg-easy
    docker compose up -d
    docker compose logs -f wg-easy
    ```
