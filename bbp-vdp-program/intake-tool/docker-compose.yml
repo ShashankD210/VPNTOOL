@@ -53,8 +53,8 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./data/caddy_data:/data
-      - ./data/caddy_config:/config
+      - ./caddy_data:/data
+      - ./caddy_config:/config
     restart: unless-stopped
     networks:
       - edge_net
