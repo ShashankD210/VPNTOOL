@@ -24,7 +24,7 @@ test -n "$RESTORED"
 grep -qx 'synthetic-vpn-config-not-a-real-key' "$RESTORED"
 
 cp "$ARCHIVE" "$BACKUPS/tampered.tar.gz"
-cp "$ARCHIVE.sha256" "$BACKUPS/tampered.tar.gz.sha256"
+sha256sum "$ARCHIVE" | awk '{print $1 "  tampered.tar.gz"}' > "$BACKUPS/tampered.tar.gz.sha256"
 printf 'tamper' >> "$BACKUPS/tampered.tar.gz"
 if bash "$STACK/scripts/verify-backup.sh" "$BACKUPS/tampered.tar.gz"; then
   echo "Tampered archive unexpectedly passed verification." >&2
