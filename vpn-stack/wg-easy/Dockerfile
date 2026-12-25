@@ -21,17 +21,17 @@ RUN npm install --global corepack@latest \
 
 # Apply exact security fixes for vulnerable transitive frontend packages.
 # pnpm v12 reads dependency overrides from the workspace configuration.
-RUN cat >> pnpm-workspace.yaml <<'EOF'
-overrides:
-  '@intlify/core': 11.4.19
-  '@intlify/core-base': 11.4.19
-  '@intlify/shared': 11.4.19
-  brace-expansion: 5.0.11
-  http-cache-semantics: 4.3.0
-  tar: 8.0.2
-  undici: 6.29.1
-  ws: 8.23.0
-EOF
+RUN printf '%s\\n' \
+    "overrides:" \
+    "  '@intlify/core': 11.4.19" \
+    "  '@intlify/core-base': 11.4.19" \
+    "  '@intlify/shared': 11.4.19" \
+    "  brace-expansion: 5.0.11" \
+    "  http-cache-semantics: 4.3.0" \
+    "  tar: 8.0.2" \
+    "  undici: 6.29.1" \
+    "  ws: 8.23.0" \
+    >> pnpm-workspace.yaml
 RUN pnpm install --no-frozen-lockfile
 RUN pnpm build
 
