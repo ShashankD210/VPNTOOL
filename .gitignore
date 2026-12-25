@@ -9,3 +9,6 @@
 *.sqlite3
 *.db
 *.log
+
+**/caddy_data/
+**/caddy_config/
