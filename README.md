@@ -25,11 +25,12 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 
 1. Copy `vpn-stack/.env.example` to `vpn-stack/.env` and set a unique Grafana admin password.
 2. Set the VPN and Grafana hostnames in `vpn-stack/Caddyfile`.
-3. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
-4. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
-5. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
-6. Grafana is restricted to the VPN subnet and its OIDC configuration uses strict group-to-role mapping. Follow [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md) to enable IdP MFA and wg-easy account 2FA.
-7. Run `docker compose config`, then `docker compose up -d --build` and review container logs. The wg-easy image is built locally from upstream v15.5.0 with updated Alpine packages and a rebuilt, pinned AmneziaWG Go helper. The optional `vpn-stack/scripts/check-wg.sh` watchdog now queries peers inside the wg-easy container; configure `WG_ALERT_EMAIL` and use it only for peers expected to remain online.
+3. Prepare the Caddy bind-mount directories for its unprivileged UID: `sudo install -d -o 1000 -g 1000 vpn-stack/data/caddy_data vpn-stack/data/caddy_config`. For existing directories, run `sudo chown -R 1000:1000` on those two paths after stopping Caddy.
+4. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
+5. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
+6. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
+7. Grafana is restricted to the VPN subnet and its OIDC configuration uses strict group-to-role mapping. Follow [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md) to enable IdP MFA and wg-easy account 2FA.
+8. Run `docker compose config`, then `docker compose up -d --build` and review container logs. The wg-easy image is built locally from upstream v15.5.0 with updated Alpine packages and a rebuilt, pinned AmneziaWG Go helper. The optional `vpn-stack/scripts/check-wg.sh` watchdog now queries peers inside the wg-easy container; configure `WG_ALERT_EMAIL` and use it only for peers expected to remain online.
 
 ### Backups and restore
 
@@ -42,14 +43,18 @@ The Flask application provides a public vulnerability submission form and a pass
 1. Copy `bbp-vdp-program/intake-tool/.env.example` to `.env` in that directory.
 2. Generate a random `SECRET_KEY` and a Werkzeug password hash for `ADMIN_PASSWORD_HASH`; quote the hash in single quotes in `.env`.
 3. Set the real hostname in `bbp-vdp-program/intake-tool/Caddyfile`.
-4. Prepare the host data directory for the unprivileged container user:
+4. Prepare Caddy storage for UID 1000 and the Flask data directory for UID 10001:
+   ```sh
+   sudo install -d -o 1000 -g 1000 bbp-vdp-program/intake-tool/data/caddy_data bbp-vdp-program/intake-tool/data/caddy_config
+   ```
+5. Prepare the host data directory for the unprivileged container user:
    ```sh
    mkdir -p bbp-vdp-program/intake-tool/data
    sudo chown -R 10001:10001 bbp-vdp-program/intake-tool/data
    ```
-5. Start with `docker compose up -d --build`. Redis is isolated on an internal data network and provides shared rate-limit storage. The app container has a read-only root filesystem and explicit resource limits.
-6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
-7. Schedule `bash scripts/backup-intake-db.sh` and test `bash scripts/restore-intake-db.sh [snapshot]` using an encrypted SQLite snapshot in a staging instance.
+6. Start with `docker compose up -d --build`. Redis is isolated on an internal data network and provides shared rate-limit storage. The app container has a read-only root filesystem and explicit resource limits.
+7. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
+8. Schedule `bash scripts/backup-intake-db.sh` and test `bash scripts/restore-intake-db.sh [snapshot]` using an encrypted SQLite snapshot in a staging instance.
 
 ## Optional Netmaker mesh
 
