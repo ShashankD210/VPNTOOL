@@ -1,47 +1,60 @@
-# Netmaker Reference Notes
+# Netmaker deployment and operations
 
-Netmaker runs as its own server/stack (via `install-netmaker.sh`), separate
-from the wg-easy stack in the repo root. Use it if you need full mesh
-networking across multiple sites rather than a single star-topology VPN.
+Netmaker is a separate, optional mesh-VPN server. Run it on a dedicated host or dedicated public IP/subdomain, separate from the wg-easy stack. Do not run both Caddy stacks on the same host ports unless you deliberately consolidate their reverse-proxy configuration.
 
-## Egress Gateways
-Lets a mesh node relay traffic to an external subnet (e.g. an office LAN).
+## Install
 
-1. Dashboard -> Nodes -> select the node physically inside the target LAN
-2. Click "Create Egress Gateway"
-3. Enter the external range, e.g. `192.168.1.0/24`
-4. Netmaker configures iptables NAT/forwarding automatically and propagates
-   routes to the rest of the mesh - no manual AllowedIPs editing needed.
+Run the repository wrapper as root (it will request sudo if needed):
 
-You can have multiple egress gateways, each exposing a different subnet.
-
-## Access Control Lists (ACLs)
-By default every node can reach every other node. Restrict this under:
-
-  Networks -> [network] -> Access Control
-
-Use tags/groups instead of toggling node-by-node once you have more than
-~5 nodes - the matrix view gets unwieldy fast.
-
-Example policy: clients can reach servers, but not each other.
-
-|            | Server A | Server B | Client 1 | Client 2 |
-|------------|----------|----------|----------|----------|
-| Server A   | -        | yes      | yes      | yes      |
-| Server B   | yes      | -        | yes      | yes      |
-| Client 1   | yes      | yes      | -        | no       |
-| Client 2   | yes      | yes      | no       | -        |
-
-## Verifying changes
-On any node:
-
-```bash
-sudo netclient list   # current peer connections for that node
-sudo wg show          # live WireGuard peer/handshake status
+```sh
+sudo bash vpn-stack/netmaker/install-netmaker.sh -c
 ```
 
-## Gotchas
-- If a client is blocked from a node via ACL, it also loses any egress
-  route that node provides. Test after every ACL change.
-- Key rotation: re-keying a node just requires a `netclient` re-join,
-  no need to manually reconfigure every peer.
+Use `-p` for the licensed Pro edition, `-m` for the Pro monitoring stack, and `-s` for a server-only install that skips local netclient/mesh enrollment. The wrapper stores the upstream installer and all Netmaker configuration under `/opt/netmaker`, not `/tmp`.
+
+The wrapper pins the official upstream installer to release `v1.8.5` commit `33388992fa752bb52addff9eaeb6b9b846c191a9` and changes the installer's secondary configuration downloads to the same immutable commit. It applies pinned Mosquitto, Prometheus and Grafana image tags after installation and validates/pulls the Compose stack.
+
+If the pinned Netmaker server/UI image tags are not yet available in the registry, the final Compose pull will fail rather than silently using a floating `latest` image. Do not bypass that failure with `latest`; wait for the matching release images or deliberately select a fully reviewed release pair.
+
+## First-login hardening
+
+The wrapper:
+- disables persistent display of client/enrollment keys (`DISPLAY_KEYS=off`);
+- replaces wildcard CORS with the exact dashboard origin when the domain is available;
+- changes wildcard OAuth email signup to a fail-closed placeholder.
+
+Before enabling OAuth/SSO, edit `/opt/netmaker/netmaker.env` and replace `ALLOWED_EMAIL_DOMAINS=REPLACE_WITH_YOUR_ORG_DOMAIN` with your exact email domain(s). Do not use `*` in production.
+
+Enable MFA for every Netmaker administrator. Create least-privilege roles and ACLs before enrolling untrusted devices. The reference notes in [README.md](README.md) explain that the default mesh allows node-to-node connectivity until access controls are configured.
+
+## Netclient on additional Linux nodes
+
+Prefer the official signed package repository instead of piping a moving `master` install script into a root shell. For Debian/Ubuntu:
+
+```sh
+curl -fsSL https://apt.netmaker.org/gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/netmaker-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/netmaker-keyring.gpg] https://apt.netmaker.org stable main" | sudo tee /etc/apt/sources.list.d/netclient.list
+sudo apt update
+apt-cache madison netclient
+sudo apt install netclient=<reviewed-version-from-apt-cache>
+sudo netclient join -t '<enrollment-token>'
+```
+
+Verify the package repository signing key against Netmaker's current official documentation before first use. Store enrollment tokens as secrets, use limited-scope/expiry where available, and revoke them after onboarding.
+
+Other operating systems: https://docs.netmaker.io/docs/client-installation
+
+## Backups and restore
+
+Netmaker stores state in Docker named volumes as well as its `/opt/netmaker` configuration directory. A tar of the config directory alone is not a complete backup.
+
+Run these scripts on the Netmaker host:
+
+```sh
+sudo bash vpn-stack/netmaker/backup-netmaker.sh
+sudo CONFIRM_RESTORE=YES bash vpn-stack/netmaker/restore-netmaker.sh /backups/netmaker/netmaker-backup-YYYY-MM-DD.tar.gz
+```
+
+The backup stops running services briefly to capture a consistent snapshot of named volumes, includes the secret-bearing configuration, and writes a checksum. Keep the archive encrypted and off-host. Restore is destructive: take a fresh backup first, verify the checksum, and rehearse on an isolated replacement host before production.
+
+See [SECURITY.md](SECURITY.md) for the operational security checklist.
