@@ -4,6 +4,7 @@
 # an immutable upstream commit rather than downloading from the moving master branch.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NETMAKER_VERSION="v1.8.5"
 NETMAKER_COMMIT="33388992fa752bb52addff9eaeb6b9b846c191a9"
 NETMAKER_INSTALL_DIR="/opt/netmaker"
