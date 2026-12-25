@@ -16,7 +16,7 @@ RUN git init wg-easy \
     && git checkout --detach FETCH_HEAD
 
 WORKDIR /src/wg-easy/src
-RUN npm install --global corepack@latest \
+RUN npm install --global corepack@0.37.0 \
     && corepack enable pnpm
 
 # Apply exact security fixes for vulnerable transitive frontend packages.
@@ -61,7 +61,7 @@ RUN make \
 
 FROM ${NODE_BASE} AS build-libsql
 WORKDIR /app
-RUN npm install --no-save --omit=dev libsql
+RUN npm install --no-save --omit=dev libsql@0.5.29
 
 FROM ${WG_EASY_BASE}
 
@@ -72,7 +72,9 @@ FROM ${WG_EASY_BASE}
 USER root
 RUN apk upgrade --no-cache \
     && rm -rf /app \
-    && mkdir -p /app
+    && mkdir -p /app \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 COPY --from=build /src/wg-easy/src/.output /app
 COPY --from=build /src/wg-easy/src/server/database/migrations /app/server/database/migrations

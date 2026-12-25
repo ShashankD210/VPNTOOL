@@ -58,6 +58,10 @@ jobs:
       - name: Build hardened wg-easy image
         run: docker compose -f vpn-stack/docker-compose.yml build wg-easy
 
+      - name: Smoke-test hardened wg-easy runtime tools
+        run: |
+          docker run --rm --entrypoint /bin/sh vpntool/wg-easy:15.5.0-hardened -c 'command -v node >/dev/null && command -v awg >/dev/null && ! command -v npm >/dev/null 2>&1 && ! command -v npx >/dev/null 2>&1 && ! command -v corepack >/dev/null 2>&1'
+
       - name: Build intake application image
         run: |
           docker compose -p vpntool-intake -f bbp-vdp-program/intake-tool/docker-compose.yml build intake-app
