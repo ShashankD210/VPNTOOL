@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
+    directory: "/vpn-stack/wg-easy"
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: "/shared/caddy"
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
     directory: "/bbp-vdp-program/intake-tool"
     schedule:
       interval: weekly
