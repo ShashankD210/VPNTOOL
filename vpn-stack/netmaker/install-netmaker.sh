@@ -10,7 +10,7 @@ NETMAKER_INSTALL_DIR="/opt/netmaker"
 INSTALLER_URL="https://raw.githubusercontent.com/gravitl/netmaker/$NETMAKER_COMMIT/scripts/nm-quick.sh"
 
 if [[ "$EUID" -ne 0 ]]; then
-  exec sudo -- "$0" "$@"
+  exec sudo -- bash "$0" "$@"
 fi
 
 if ! command -v curl >/dev/null 2>&1; then
@@ -62,7 +62,7 @@ set_env_value() {
   fi
 }
 
-DOMAIN="$(sed -n 's/^NM_DOMAIN=//p' "$ENV_FILE" | head -n1 | tr -d " '\"[:space:]")"
+DOMAIN="$(sed -n 's/^NM_DOMAIN=//p' "$ENV_FILE" | head -n1 | sed -E "s/^['\"]|['\"]$//g" | tr -d '[:space:]')"
 if [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
   CURRENT_CORS="$(sed -n 's/^CORS_ALLOWED_ORIGIN=//p' "$ENV_FILE" | head -n1 | tr -d " '\"[:space:]")"
   if [[ -z "$CURRENT_CORS" || "$CURRENT_CORS" == "*" ]]; then
