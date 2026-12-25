@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: "/vpn-stack"
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: "/bbp-vdp-program/intake-tool"
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: "/bbp-vdp-program/intake-tool/app"
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: "/bbp-vdp-program/intake-tool/app"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
