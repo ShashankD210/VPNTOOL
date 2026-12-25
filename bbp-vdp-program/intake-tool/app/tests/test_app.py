@@ -84,3 +84,64 @@ def test_security_headers_are_present():
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+
+
+def test_health_endpoint_is_live():
+    response = intake.app.test_client().get("/healthz")
+    assert response.status_code == 200
+    assert response.json == {"status": "ok"}
+
+
+def test_submission_rejects_invalid_program_and_oversized_fields():
+    client = intake.app.test_client()
+    token = csrf_token(client, "/")
+    payload = {
+        "csrf_token": token,
+        "program_type": "INVALID",
+        "researcher_email": "researcher@example.test",
+        "title": "Test report",
+        "asset": "https://example.test",
+        "description": "Description",
+        "steps_to_reproduce": "Steps",
+        "impact": "Impact",
+    }
+    assert client.post("/submit", data=payload).status_code == 400
+
+    payload["program_type"] = "VDP"
+    payload["title"] = "x" * 201
+    payload["csrf_token"] = csrf_token(client, "/")
+    assert client.post("/submit", data=payload).status_code == 400
+
+
+def test_oidc_callback_denies_non_admin_group(monkeypatch):
+    from types import SimpleNamespace
+
+    class FakeOIDC:
+        @staticmethod
+        def authorize_access_token():
+            return {"userinfo": {"sub": "user-123", "groups": ["researchers"]}}
+
+    monkeypatch.setattr(intake, "OIDC_ENABLED", True)
+    monkeypatch.setattr(intake, "OIDC_ADMIN_GROUP", "security-admins")
+    monkeypatch.setattr(intake, "oauth", SimpleNamespace(oidc=FakeOIDC()))
+    response = intake.app.test_client().get("/admin/oidc/callback")
+    assert response.status_code == 403
+
+
+def test_oidc_callback_accepts_admin_group(monkeypatch):
+    from types import SimpleNamespace
+
+    class FakeOIDC:
+        @staticmethod
+        def authorize_access_token():
+            return {"userinfo": {"sub": "admin-123", "groups": ["security-admins"]}}
+
+    monkeypatch.setattr(intake, "OIDC_ENABLED", True)
+    monkeypatch.setattr(intake, "OIDC_ADMIN_GROUP", "security-admins")
+    monkeypatch.setattr(intake, "oauth", SimpleNamespace(oidc=FakeOIDC()))
+    client = intake.app.test_client()
+    response = client.get("/admin/oidc/callback")
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert session["logged_in"] is True
+        assert session["admin_sub"] == "admin-123"
