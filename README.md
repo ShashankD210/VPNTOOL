@@ -2,246 +2,58 @@
 
 This repository bundles two independent, self-hostable projects:
 
-1. **[`vpn-stack/`](vpn-stack/)** — a WireGuard-based VPN infrastructure
-   (wg-easy + optional Netmaker mesh), HTTPS-secured management UI,
-   monitoring, and backups.
-2. **[`bbp-vdp-program/`](bbp-vdp-program/)** — policy documents and a
-   self-hostable intake/triage tool for running a Vulnerability Disclosure
-   Program (VDP) and/or Bug Bounty Program (BBP).
+1. **[`vpn-stack/`](vpn-stack/)** — WireGuard VPN infrastructure using wg-easy v15, HTTPS management, monitoring, and backup / restore runbooks.
+2. **[`bbp-vdp-program/`](bbp-vdp-program/)** — policy documents and a self-hostable intake/triage tool for a Vulnerability Disclosure Program (VDP) and/or Bug Bounty Program (BBP).
 
-Each sub-project has its own `docker-compose.yml`, `Caddyfile`, and
-supporting files. They are meant to be deployed on separate servers or
-subdomains.
+Each sub-project has its own Compose stack and is intended to be deployed on a separate server or subdomain.
 
-## Quick start (launchers)
+## Quick start
 
-Platform-specific launcher scripts verify the prerequisites (Docker / Compose
-installed and running) and start the chosen stack(s) with `docker compose up -d`:
+Before launch, copy each sub-project's `.env.example` to `.env` in that directory and replace placeholders. Never commit populated `.env` files. Configure real hostnames in each Caddyfile and point DNS at the relevant server.
 
-| OS | Script | Usage |
-|----|--------|-------|
-| Linux | `start-linux.sh` | `./start-linux.sh` |
-| macOS | `start-macos.sh` | `./start-macos.sh` |
-| Windows | `start-windows.bat` | run `start-windows.bat` |
+The launcher scripts start the selected stack(s), but do not replace the pre-deployment migration, identity, backup, and recovery checks below.
 
-Each script prompts for: **1)** VPN stack, **2)** BBP/VDP intake tool, or
-**3)** both (default). They print OS-specific install hints if Docker or its
-daemon is missing.
+## VPN stack
 
-> Before launching, copy each sub-project's `.env.example` to `.env` in that
-> same directory and replace every placeholder with unique, strong values.
-> Never commit a populated `.env` file. Configure the domains in each
-> `Caddyfile` and point DNS at the relevant server.
+The VPN stack pins reviewed image versions (wg-easy 15.5.0, Caddy 2.11.9, Prometheus 3.17.0, Node Exporter 1.13.1, Grafana 13.4.1). Review and update these versions through Dependabot PRs; do not use floating `latest` tags.
 
----
+### Upgrade from legacy wg-easy
 
-# Self-Hosted VPN Stack
+The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-stack/MIGRATION-V15.md](vpn-stack/MIGRATION-V15.md) to export `wg0.json`, preserve the old data directory, import into v15, and test client connectivity. The new Compose file uses a separate `data/wg-easy-v15` directory.
 
-WireGuard-based VPN infrastructure: wg-easy (star topology) + optional
-Netmaker (full mesh), HTTPS-secured management UI, monitoring, and backups.
+### Deploy
 
-## Stack contents
+1. Copy `vpn-stack/.env.example` to `vpn-stack/.env` and set a unique Grafana admin password.
+2. Set the VPN and Grafana hostnames in `vpn-stack/Caddyfile`.
+3. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
+4. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
+5. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
+6. Optional Grafana OIDC settings are documented in [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md). Enforce MFA in the identity provider itself.
+7. Run `docker compose config`, then `docker compose up -d` and review container logs.
 
-```
-vpn-stack/
-├── docker-compose.yml       # wg-easy, Caddy, node-exporter, Prometheus, Grafana
-├── Caddyfile                # HTTPS reverse proxy config
-├── monitoring/
-│   └── prometheus.yml
-├── scripts/
-│   ├── check-wg.sh          # tunnel watchdog / alerting
-│   └── backup-vpn.sh        # nightly backup of keys + configs
-├── wg-easy/
-│   └── client-split-tunnel.conf.example
-└── netmaker/
-    ├── install-netmaker.sh  # separate mesh-network stack (optional)
-    └── README.md            # ACL / egress gateway notes
-```
+### Backups and restore
 
-## Setup order
+Schedule `vpn-stack/scripts/backup-vpn.sh` nightly. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
 
-1. **Create deployment configuration**
-   - Copy `vpn-stack/.env.example` to `vpn-stack/.env` and set `WG_HOST`, `WG_EASY_PASSWORD`, and a unique `GRAFANA_ADMIN_PASSWORD`.
-   - Set the real domain(s) in `vpn-stack/Caddyfile` and point DNS A records at this server.
-   - Keep the populated `.env` file private; it is excluded by `.gitignore`.
+## BBP / VDP intake tool
 
-2. **Open required ports** on your firewall/security group:
-   - `51820/udp` - WireGuard
-   - `80/tcp`, `443/tcp` - Caddy (HTTP-01 challenge + HTTPS)
-   - Do **not** expose `51821` publicly - Caddy proxies to it internally
+The Flask application provides a public vulnerability submission form and a password-protected triage dashboard.
 
-3. **Launch the core stack**
-   ```bash
-   cd vpn-stack
-   docker compose up -d
+1. Copy `bbp-vdp-program/intake-tool/.env.example` to `.env` in that directory.
+2. Generate a random `SECRET_KEY` and a Werkzeug password hash for `ADMIN_PASSWORD_HASH`; quote the hash in single quotes in `.env`.
+3. Set the real hostname in `bbp-vdp-program/intake-tool/Caddyfile`.
+4. Prepare the host data directory for the unprivileged container user:
+   ```sh
+   mkdir -p bbp-vdp-program/intake-tool/data
+   sudo chown -R 10001:10001 bbp-vdp-program/intake-tool/data
    ```
+5. Start with `docker compose up -d --build`. Redis is private to the Compose network and provides shared rate-limit storage.
+6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
 
-4. **Access the dashboard** at `https://vpn.yourdomain.com`, add clients,
-   download configs / scan QR codes.
+## CI and dependency maintenance
 
-5. **(Optional) Split-tunnel a client** - see
-   `vpn-stack/wg-easy/client-split-tunnel.conf.example`.
+GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks shell script syntax, audits Python dependencies, and scans repository misconfiguration/vulnerabilities. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
 
-6. **(Optional) Add Netmaker** for multi-site mesh networking - see
-   `vpn-stack/netmaker/install-netmaker.sh` and `vpn-stack/netmaker/README.md`. Run this on a
-   separate server/subdomain from the core stack above.
+## Production gate
 
-7. **Enable monitoring** - Grafana is reachable at
-   `https://grafana.yourdomain.com` using the admin password from your private
-   `.env` file. Add Prometheus as a data source
-   (`http://prometheus:9090`) and import a Node Exporter dashboard
-   (e.g. Grafana dashboard ID `1860`).
-
-8. **Enable watchdog + backups** via cron on the host:
-   ```bash
-   crontab -e
-   ```
-   ```
-   */5 * * * * /path/to/vpn-stack/scripts/check-wg.sh   >> /var/log/check-wg.log 2>&1
-   0 2 * * *   /path/to/vpn-stack/scripts/backup-vpn.sh >> /var/log/backup-vpn.log 2>&1
-   ```
-   Edit `ALERT_EMAIL` in `check-wg.sh` and (optionally) uncomment the
-   `rclone` line in `backup-vpn.sh` for offsite backup sync.
-
-## Security checklist
-- [ ] Changed `PASSWORD` in `vpn-stack/docker-compose.yml` to a strong value
-- [ ] Port `51821` (wg-easy raw UI) is NOT publicly exposed
-- [ ] Unique Grafana admin password configured in the private `vpn-stack/.env`
-- [ ] Node Exporter port 9100 is not exposed on the public host
-- [ ] Caddyfile IP-allowlist or Basic Auth enabled if extra restriction needed
-- [ ] Backup tarball tested via a restore drill on a fresh VPS
-- [ ] `check-wg.sh` cron confirmed to actually send alert emails (test it)
-
-## Disaster recovery drill
-1. Spin up a fresh VPS
-2. Copy this repo + latest backup tarball to it
-3. Extract backup into `vpn-stack/data/wg-easy` (and `netmaker-data` if used)
-4. `docker compose up -d`
-5. Confirm an existing client config reconnects without regeneration
-
----
-
-# BBP / VDP Program Package
-
-Policy documents and a self-hostable intake/triage tool for running a
-Vulnerability Disclosure Program (VDP) and/or Bug Bounty Program (BBP).
-
-## Contents
-
-```
-bbp-vdp-program/
-├── docs/
-│   ├── VDP-POLICY.md                  # public-facing VDP policy + safe harbor
-│   ├── BBP-POLICY.md                  # public-facing BBP policy + reward table
-│   ├── security.txt                   # RFC 9116 file for /.well-known/
-│   ├── TRIAGE-SLA-PROCESS.md          # internal triage workflow + SLAs
-│   └── RESEARCHER-COMMS-TEMPLATES.md  # email templates for every triage stage
-└── intake-tool/
-    ├── docker-compose.yml             # Flask app + Caddy (HTTPS)
-    ├── Caddyfile
-    └── app/
-        ├── app.py                     # Flask app (SQLite-backed)
-        ├── requirements.txt
-        ├── Dockerfile
-        └── templates/                 # public form + admin triage dashboard
-```
-
-## 1. Policy documents — what to do with them
-
-1. **Fill in placeholders**: `[Your Company Name]`, `yourdomain.com`,
-   asset lists, reward amounts — search for `[` to find every
-   placeholder across the docs.
-2. **Get legal review** before publishing, especially the Safe Harbor
-   section of `VDP-POLICY.md` — this doc grants researchers legal
-   assurances and should reflect your actual risk tolerance and
-   jurisdiction.
-3. **Publish**:
-   - `VDP-POLICY.md` / `BBP-POLICY.md` → convert to a page at
-     `yourdomain.com/security/vdp-policy` and `/bbp-policy`
-   - `security.txt` → host at `https://yourdomain.com/.well-known/security.txt`
-     exactly as specified in RFC 9116
-4. **Distribute internally**: `TRIAGE-SLA-PROCESS.md` and
-   `RESEARCHER-COMMS-TEMPLATES.md` are for your security team, not
-   public-facing.
-
-## 2. Intake tool — what it does
-
-A minimal self-hosted Flask app with:
-- **Public submission form** at `/` — no login required, researchers
-  submit reports and get a ticket reference (`SEC-YYYYMMDD-XXXXXX`)
-- **Admin dashboard** at `/admin` — password-protected, shows all
-  submissions with state/severity filters and counts
-- **Per-submission triage view** — update state, severity, CVSS
-  vector, reward amount, and leave internal notes (activity log)
-
-This is intentionally simple — it's meant to be a working starting
-point, not a HackerOne/Bugcrowd replacement. If your program scales up
-significantly, consider migrating to one of those platforms.
-
-### Setup
-
-1. **Create deployment credentials** - copy
-   `bbp-vdp-program/intake-tool/.env.example` to `.env` in that directory.
-   Generate a password hash with:
-   ```bash
-   python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_REAL_PASSWORD'))"
-   ```
-   Put the output in `ADMIN_PASSWORD_HASH` in the `.env` file, wrapped in
-   single quotes so Compose treats the hash literally. Generate a separate
-   random `SECRET_KEY` (e.g. `openssl rand -hex 32`). The app refuses to start if
-   either required secret is missing. CSRF protection, login/submission rate
-   limits, secure session cookies, request-size limits, and input validation
-   are enabled by default.
-
-2. **Set your domain** in `bbp-vdp-program/intake-tool/Caddyfile` (`reports.yourdomain.com`) and
-   point DNS at your server.
-
-3. **Open ports** `80` and `443` on your firewall.
-
-4. **Launch**:
-   ```bash
-   cd bbp-vdp-program/intake-tool
-   docker compose up -d
-   ```
-
-5. Visit `https://reports.yourdomain.com` for the public form, and
-   `https://reports.yourdomain.com/admin` to log in and triage.
-
-### Data & backups
-
-All submissions live in `bbp-vdp-program/intake-tool/data/submissions.db` (SQLite).
-Back this up the same way described in the VPN stack's
-`backup-vpn.sh` pattern — a simple cron job tarring the `data/`
-directory nightly to offsite storage is sufficient at small scale.
-
-```bash
-tar -czf /backups/bbp-vdp-backup-$(date +%F).tar.gz bbp-vdp-program/intake-tool/data/submissions.db
-```
-
-### Security notes for the tool itself
-- Keep the admin dashboard behind a VPN, IP allowlist, or SSO proxy where practical; reports may contain sensitive vulnerability details.
-- Rate limits are stored in the private Redis service so the limits apply consistently across Gunicorn workers. For multiple app instances, point `RATELIMIT_STORAGE_URI` at a shared Redis service.
-- MFA is not built in; use an identity-aware proxy if MFA is required.
-- SQLite is fine for low-to-moderate submission volume; if you expect
-  high traffic, migrate `app.py` to Postgres
-
-### Policy docs in the running app
-The submission form links to the policy markdown that
-`intake-tool/docker-compose.yml` mounts from `../docs` into the container at
-`/app/static/docs`. The running app therefore serves them at:
-- `https://reports.yourdomain.com/static/docs/VDP-POLICY.md`
-- `https://reports.yourdomain.com/static/docs/BBP-POLICY.md`
-- `https://reports.yourdomain.com/static/docs/security.txt`
-
-## 3. Suggested rollout order
-
-1. Finalize and legal-review `VDP-POLICY.md` first — a VDP with no
-   monetary rewards is lower-risk to launch and validates your triage
-   process before you add payouts
-2. Publish `security.txt` and the VDP policy page
-3. Deploy the intake tool, test the full submission → triage →
-   resolution flow internally with a dummy report
-4. Once your team is comfortable with the SLA process, layer in
-   `BBP-POLICY.md` and the reward table
-5. Consider a private/invite-only BBP phase before going fully public,
-   to validate reward calibration with a smaller researcher pool
+Do not declare production-ready until the v15 migration has been completed on the target host, Grafana access has been verified from allowed and denied networks, MFA is enforced by the selected IdP for every administrative surface, and an isolated VPN restore drill has passed. See `SECURITY.md` and the runbooks under `vpn-stack/`.

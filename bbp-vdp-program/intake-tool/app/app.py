@@ -8,6 +8,7 @@ from flask import Flask, request, render_template, redirect, url_for, flash, ses
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -41,8 +42,24 @@ limiter = Limiter(
 DB_PATH = os.environ.get("DB_PATH", "/data/submissions.db")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
-if not ADMIN_PASSWORD_HASH:
-    raise RuntimeError("ADMIN_PASSWORD_HASH must be set to a Werkzeug password hash")
+OIDC_ENABLED = os.environ.get("OIDC_ENABLED", "false").lower() == "true"
+OIDC_ADMIN_GROUP = os.environ.get("OIDC_ADMIN_GROUP", "")
+oauth = OAuth(app)
+if OIDC_ENABLED:
+    issuer = os.environ.get("OIDC_ISSUER_URL", "").rstrip("/")
+    client_id = os.environ.get("OIDC_CLIENT_ID")
+    client_secret = os.environ.get("OIDC_CLIENT_SECRET")
+    if not all((issuer, client_id, client_secret, OIDC_ADMIN_GROUP)):
+        raise RuntimeError("OIDC_ENABLED requires OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, and OIDC_ADMIN_GROUP")
+    oauth.register(
+        name="oidc",
+        server_metadata_url=f"{issuer}/.well-known/openid-configuration",
+        client_id=client_id,
+        client_secret=client_secret,
+        client_kwargs={"scope": "openid profile email"},
+    )
+elif not ADMIN_PASSWORD_HASH:
+    raise RuntimeError("ADMIN_PASSWORD_HASH must be set when OIDC_ENABLED is false")
 
 STATES = [
     "New", "Triaging", "Needs Info", "Accepted", "Duplicate",
@@ -180,6 +197,12 @@ def submit():
 @app.route("/admin/login", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])
 def login():
+    if OIDC_ENABLED:
+        if request.method != "GET":
+            abort(405)
+        callback_url = url_for("oidc_callback", _external=True)
+        return oauth.oidc.authorize_redirect(callback_url)
+
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
@@ -190,6 +213,24 @@ def login():
             return redirect(url_for("dashboard"))
         flash("Invalid credentials")
     return render_template("login.html")
+
+
+@app.route("/admin/oidc/callback", methods=["GET"])
+def oidc_callback():
+    if not OIDC_ENABLED:
+        abort(404)
+    token = oauth.oidc.authorize_access_token()
+    userinfo = token.get("userinfo") or oauth.oidc.userinfo()
+    groups = userinfo.get("groups", [])
+    if isinstance(groups, str):
+        groups = [groups]
+    if not userinfo.get("sub") or OIDC_ADMIN_GROUP not in groups:
+        abort(403, description="Your identity is not authorized for administrator access.")
+    session.clear()
+    session["logged_in"] = True
+    session["admin_sub"] = userinfo["sub"]
+    session.permanent = True
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/admin/logout", methods=["POST"])

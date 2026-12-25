@@ -1,27 +1,14 @@
-# Replace domains below with your actual DNS names pointing at this server.
-# Caddy automatically provisions and renews Let's Encrypt certificates.
+# Replace domains with DNS names pointing at this server.
+# Caddy automatically provisions and renews HTTPS certificates.
 
 vpn.yourdomain.com {
-    # Optional: restrict access to trusted IPs only. Comment out to allow all.
-    # @allowed remote_ip 203.0.113.5 198.51.100.0/24
-    # reverse_proxy wg-easy:51821 {
-    #     @allowed
-    # }
-    # respond 403
-
     reverse_proxy wg-easy:51821
 }
 
 grafana.yourdomain.com {
+    # Grafana is VPN-only by default. Change this CIDR only if you have
+    # another trusted private network and have reviewed the exposure.
+    @outside_vpn not remote_ip 10.8.0.0/24
+    respond @outside_vpn "Forbidden: Grafana is available only over the VPN." 403
     reverse_proxy grafana:3000
 }
-
-# Optional: add HTTP Basic Auth as an extra layer in front of wg-easy.
-# Generate a hash with: docker run --rm caddy:2-alpine caddy hash-password
-#
-# vpn.yourdomain.com {
-#     basicauth {
-#         admin $2a$14$REPLACE_WITH_GENERATED_HASH
-#     }
-#     reverse_proxy wg-easy:51821
-# }
