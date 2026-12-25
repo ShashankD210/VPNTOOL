@@ -1,0 +1,112 @@
+name: container-security
+
+on:
+  pull_request:
+  push:
+    branches: [main, "security/**"]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Prepare Compose environment files
+        run: |
+          cp vpn-stack/.env.example vpn-stack/.env
+          cp bbp-vdp-program/intake-tool/.env.example bbp-vdp-program/intake-tool/.env
+          sed -i 's/REPLACE_WITH_A_LONG_RANDOM_PASSWORD/ci-only-not-a-secret/' vpn-stack/.env
+          sed -i 's/REPLACE_WITH_A_RANDOM_SECRET_KEY/ci-only-not-a-secret/' bbp-vdp-program/intake-tool/.env
+          sed -i 's/REPLACE_WITH_WERKZEUG_PASSWORD_HASH/ci-only-not-a-hash/' bbp-vdp-program/intake-tool/.env
+
+      - name: Pull pinned production images
+        run: |
+          docker compose -f vpn-stack/docker-compose.yml pull
+          docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull caddy redis
+
+      - name: Build intake application image
+        run: |
+          docker compose -p vpntool-intake -f bbp-vdp-program/intake-tool/docker-compose.yml build intake-app
+          IMAGE_ID="$(docker compose -p vpntool-intake -f bbp-vdp-program/intake-tool/docker-compose.yml images -q intake-app)"
+          test -n "$IMAGE_ID"
+          echo "INTAKE_IMAGE_ID=$IMAGE_ID" >> "$GITHUB_ENV"
+
+      - name: Scan wg-easy image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ghcr.io/wg-easy/wg-easy:15.5.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Caddy image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: caddy:2.11.9-alpine
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Prometheus image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: prom/prometheus:v3.17.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Node Exporter image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: prom/node-exporter:v1.13.1
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Grafana image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: grafana/grafana:13.4.1
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Redis image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: redis:8.12.2-alpine3.23
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan built intake application image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.INTAKE_IMAGE_ID }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan repository for committed secrets
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
