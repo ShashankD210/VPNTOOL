@@ -33,6 +33,7 @@ jobs:
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml config --quiet
           bash -n vpn-stack/scripts/backup-vpn.sh
           bash -n vpn-stack/scripts/verify-backup.sh
+          bash vpn-stack/scripts/test-backup-archive.sh
           bash -n vpn-stack/scripts/check-wg.sh
           bash -n bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
           bash -n bbp-vdp-program/intake-tool/scripts/restore-intake-db.sh
@@ -45,15 +46,20 @@ jobs:
 
       - name: Pull pinned production images
         run: |
-          docker compose -f vpn-stack/docker-compose.yml pull caddy node-exporter prometheus grafana
+          docker compose -f vpn-stack/docker-compose.yml pull node-exporter prometheus grafana
           docker pull ghcr.io/wg-easy/wg-easy:15.5.0
-          docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull caddy redis
+          docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull redis
           docker pull gravitl/netmaker:v1.8.5
           docker pull gravitl/netmaker-ui:v1.8.5
-          docker pull caddy:2.11.9
           docker pull eclipse-mosquitto:2.0.23-openssl
           docker pull gravitl/netmaker-exporter:v1.0.0
           docker pull busybox:1.37.0
+
+      - name: Build hardened Caddy image
+        run: docker build -t vpntool/caddy:2.11.9-hardened -f shared/caddy/Dockerfile shared/caddy
+
+      - name: Smoke-test hardened Caddy runtime
+        run: docker run --rm --entrypoint /usr/bin/caddy vpntool/caddy:2.11.9-hardened version
 
       - name: Build hardened wg-easy image
         run: docker compose -f vpn-stack/docker-compose.yml build wg-easy
@@ -82,7 +88,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          image-ref: caddy:2.11.9-alpine
+          image-ref: vpntool/caddy:2.11.9-hardened
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
@@ -154,7 +160,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          image-ref: caddy:2.11.9
+          image-ref: vpntool/caddy:2.11.9-hardened
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"

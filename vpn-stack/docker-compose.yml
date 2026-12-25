@@ -25,8 +25,14 @@ services:
       - no-new-privileges:true
 
   caddy:
-    image: caddy:2.11.9-alpine
+    image: vpntool/caddy:2.11.9-hardened
+    build:
+      context: ../shared/caddy
+      dockerfile: Dockerfile
     container_name: caddy
+    user: "1000:1000"
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "80:80"
       - "443:443"
@@ -73,6 +79,9 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # When OIDC is enabled, prevent password-form/basic-auth bypass of IdP MFA.
+      GF_AUTH_DISABLE_LOGIN_FORM: ${GRAFANA_OIDC_ENABLED:-false}
+      GF_AUTH_BASIC_ENABLED: ${GRAFANA_OIDC_ENABLED:-false}
       GF_SECURITY_COOKIE_SECURE: "true"
       GF_SECURITY_COOKIE_SAMESITE: "lax"
       GF_AUTH_GENERIC_OAUTH_ENABLED: ${GRAFANA_OIDC_ENABLED:-false}
