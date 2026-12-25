@@ -24,6 +24,6 @@ The backup script locks against concurrent runs, writes a temporary archive, ato
 
 ## Intake database
 
-The intake SQLite database contains vulnerability reports and potentially sensitive researcher information. Schedule `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` independently. It uses SQLite's online backup API to obtain a consistent snapshot while the application is running. Encrypt the resulting database and copy it off-host. Test a restore into a separate staging instance before relying on the backup.
+The intake SQLite database contains vulnerability reports and potentially sensitive researcher information. Schedule `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` independently. It uses SQLite's online backup API to obtain a consistent snapshot while the application is running. Encrypt the resulting database and copy it off-host. To restore, run `bash scripts/restore-intake-db.sh /path/to/intake-db-YYYY-MM-DD.sqlite` from the intake-tool directory; it verifies the checksum and SQLite integrity, stops the app, preserves the current database, installs the snapshot, and restarts the app. Test a restore into a separate staging instance before relying on the backup.
 
 The repository CI can validate scripts and application tests, but cannot prove a live VPN or database restore. Mark a production recovery drill complete only after the isolated-host checks above succeed.
