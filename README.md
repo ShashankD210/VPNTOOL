@@ -28,12 +28,12 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 3. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
 4. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
 5. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
-6. Optional Grafana OIDC settings are documented in [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md). Enforce MFA in the identity provider itself.
+6. Grafana is restricted to the VPN subnet and its OIDC configuration uses strict group-to-role mapping. Follow [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md) to enable IdP MFA and wg-easy account 2FA.
 7. Run `docker compose config`, then `docker compose up -d` and review container logs.
 
 ### Backups and restore
 
-Schedule `vpn-stack/scripts/backup-vpn.sh` nightly. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
+Schedule `vpn-stack/scripts/backup-vpn.sh` nightly and `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` according to your recovery-point objective. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
 
 ## BBP / VDP intake tool
 
@@ -47,8 +47,9 @@ The Flask application provides a public vulnerability submission form and a pass
    mkdir -p bbp-vdp-program/intake-tool/data
    sudo chown -R 10001:10001 bbp-vdp-program/intake-tool/data
    ```
-5. Start with `docker compose up -d --build`. Redis is private to the Compose network and provides shared rate-limit storage.
+5. Start with `docker compose up -d --build`. Redis is isolated on an internal data network and provides shared rate-limit storage. The app container has a read-only root filesystem and explicit resource limits.
 6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
+7. Schedule `scripts/backup-intake-db.sh` and test restoring the resulting encrypted SQLite snapshot into a staging instance.
 
 ## CI and dependency maintenance
 
