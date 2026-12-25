@@ -1,14 +1,11 @@
 services:
   wg-easy:
-    environment:
-      WG_HOST: ${WG_HOST:?Set WG_HOST in the deployment .env file}
-      PASSWORD: ${WG_EASY_PASSWORD:?Set WG_EASY_PASSWORD in the deployment .env file}
-      WG_DEFAULT_ADDRESS: 10.8.0.x
-      WG_DEFAULT_DNS: 1.1.1.1
-    image: weejewel/wg-easy
+    image: ghcr.io/wg-easy/wg-easy:15.5.0
     container_name: wg-easy
     volumes:
-      - ./data/wg-easy:/etc/wireguard
+      # Keep the old v14 data backed up separately; v15 imports wg0.json in its setup wizard.
+      - ./data/wg-easy-v15:/etc/wireguard
+      - /lib/modules:/lib/modules:ro
     ports:
       - "51820:51820/udp"
     restart: unless-stopped
@@ -24,7 +21,7 @@ services:
       - no-new-privileges:true
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.9-alpine
     container_name: caddy
     ports:
       - "80:80"
@@ -40,10 +37,8 @@ services:
       - wg-easy
 
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
-    # Metrics are available only to services on the private Compose network.
-    # Do not publish 9100 on the host.
     expose:
       - "9100"
     restart: unless-stopped
@@ -51,7 +46,7 @@ services:
       - vpn_net
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -61,17 +56,22 @@ services:
       - vpn_net
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.1
     container_name: grafana
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in the deployment .env file}
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_SECURITY_COOKIE_SAMESITE: "lax"
     volumes:
       - ./data/grafana:/var/lib/grafana
     restart: unless-stopped
     networks:
       - vpn_net
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   vpn_net:
