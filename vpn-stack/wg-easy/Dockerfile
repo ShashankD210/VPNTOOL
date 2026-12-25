@@ -20,7 +20,7 @@ RUN npm install --global corepack@latest \
     && corepack enable pnpm
 
 # Apply exact security fixes for vulnerable transitive frontend packages.
-RUN node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));p.pnpm={...(p.pnpm||{}),overrides:{...(p.pnpm?.overrides||{}),"@intlify/core":"11.4.19","@intlify/core-base":"11.4.19","@intlify/shared":"11.4.19","brace-expansion":"5.0.11","http-cache-semantics":"4.3.0","tar":"7.5.24","undici":"6.29.1","ws":"8.23.0"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\\n")'
+RUN node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));p.pnpm={...(p.pnpm||{}),overrides:{...(p.pnpm?.overrides||{}),"@intlify/core":"11.4.19","@intlify/core-base":"11.4.19","@intlify/shared":"11.4.19","brace-expansion":"5.0.11","http-cache-semantics":"4.3.0","tar":"7.5.24","undici":"6.29.1","ws":"8.23.0"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
 RUN pnpm install --no-frozen-lockfile
 RUN pnpm build
 
