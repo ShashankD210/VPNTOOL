@@ -3,81 +3,35 @@
 {% block content %}
 <h1>{{ s['title'] }}</h1>
 <p class="sub"><span class="ticket-ref">{{ s['ticket_ref'] }}</span> &nbsp;·&nbsp; {{ s['program_type'] }} program</p>
-
 <div class="meta-grid">
-  <div class="meta-item">
-    <div class="k">Researcher</div>
-    <div class="v">{{ s['researcher_name'] or 'Anonymous' }} &lt;{{ s['researcher_email'] }}&gt;</div>
-  </div>
-  <div class="meta-item">
-    <div class="k">Affected asset</div>
-    <div class="v">{{ s['asset'] }}</div>
-  </div>
-  <div class="meta-item">
-    <div class="k">Submitted</div>
-    <div class="v">{{ s['created_at'] }}</div>
-  </div>
-  <div class="meta-item">
-    <div class="k">Last updated</div>
-    <div class="v">{{ s['updated_at'] }}</div>
-  </div>
+  <div class="meta-item"><div class="k">Researcher</div><div class="v">{{ s['researcher_name'] or 'Anonymous' }} &lt;{{ s['researcher_email'] }}&gt;</div></div>
+  <div class="meta-item"><div class="k">Affected asset</div><div class="v">{{ s['asset'] }}</div></div>
+  <div class="meta-item"><div class="k">Submitted</div><div class="v">{{ s['created_at'] }}</div></div>
+  <div class="meta-item"><div class="k">Last updated</div><div class="v">{{ s['updated_at'] }}</div></div>
 </div>
-
 <div class="card" style="margin-bottom: 20px;">
-  <h2>Description</h2>
-  <p style="white-space: pre-wrap; font-size: 14px;">{{ s['description'] }}</p>
-  <h2 style="margin-top: 20px;">Steps to reproduce</h2>
-  <p style="white-space: pre-wrap; font-family: var(--mono); font-size: 13px; background: var(--paper); padding: 12px; border-radius: 4px; border: 1px solid var(--line);">{{ s['steps_to_reproduce'] }}</p>
-  <h2 style="margin-top: 20px;">Impact</h2>
-  <p style="white-space: pre-wrap; font-size: 14px;">{{ s['impact'] }}</p>
+  <h2>Description</h2><p style="white-space: pre-wrap; font-size: 14px;">{{ s['description'] }}</p>
+  <h2 style="margin-top: 20px;">Steps to reproduce</h2><p style="white-space: pre-wrap; font-family: var(--mono); font-size: 13px; background: var(--paper); padding: 12px; border-radius: 4px; border: 1px solid var(--line);">{{ s['steps_to_reproduce'] }}</p>
+  <h2 style="margin-top: 20px;">Impact</h2><p style="white-space: pre-wrap; font-size: 14px;">{{ s['impact'] }}</p>
 </div>
-
 <div class="card" style="margin-bottom: 20px;">
   <h2>Triage</h2>
   <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-      <div>
-        <label>State</label>
-        <select name="state">
-          {% for st in states %}
-            <option value="{{ st }}" {% if s['state'] == st %}selected{% endif %}>{{ st }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label>Severity</label>
-        <select name="severity">
-          {% for sev in severities %}
-            <option value="{{ sev }}" {% if s['severity'] == sev %}selected{% endif %}>{{ sev }}</option>
-          {% endfor %}
-        </select>
-      </div>
+      <div><label>State</label><select name="state">{% for st in states %}<option value="{{ st }}" {% if s['state'] == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></div>
+      <div><label>Severity</label><select name="severity">{% for sev in severities %}<option value="{{ sev }}" {% if s['severity'] == sev %}selected{% endif %}>{{ sev }}</option>{% endfor %}</select></div>
     </div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-      <div>
-        <label>CVSS vector <span class="hint">— optional</span></label>
-        <input type="text" name="cvss_vector" value="{{ s['cvss_vector'] or '' }}" placeholder="CVSS:3.1/AV:N/AC:L/...">
-      </div>
-      <div>
-        <label>Reward amount <span class="hint">— BBP only</span></label>
-        <input type="text" name="reward_amount" value="{{ s['reward_amount'] or '' }}" placeholder="$1,500">
-      </div>
+      <div><label>CVSS vector <span class="hint">— optional</span></label><input type="text" name="cvss_vector" maxlength="200" value="{{ s['cvss_vector'] or '' }}" placeholder="CVSS:3.1/AV:N/AC:L/..."></div>
+      <div><label>Reward amount <span class="hint">— BBP only</span></label><input type="text" name="reward_amount" maxlength="100" value="{{ s['reward_amount'] or '' }}" placeholder="$1,500"></div>
     </div>
-    <label>Add internal note</label>
-    <textarea name="note" placeholder="Internal triage notes, reasoning for severity, escalation context..."></textarea>
+    <label>Add internal note</label><textarea name="note" maxlength="5000" placeholder="Internal triage notes, reasoning for severity, escalation context..."></textarea>
     <button type="submit">Save update</button>
   </form>
 </div>
-
 <div class="card">
   <h2>Activity log</h2>
-  {% for a in activity %}
-    <div class="log-entry">
-      <div class="ts">{{ a['created_at'] }}</div>
-      <div>{{ a['note'] }}</div>
-    </div>
-  {% else %}
-    <p class="hint">No internal notes yet.</p>
-  {% endfor %}
+  {% for a in activity %}<div class="log-entry"><div class="ts">{{ a['created_at'] }}</div><div>{{ a['note'] }}</div></div>{% else %}<p class="hint">No internal notes yet.</p>{% endfor %}
 </div>
 {% endblock %}
