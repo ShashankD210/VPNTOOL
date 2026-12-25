@@ -50,7 +50,6 @@ jobs:
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull redis
           docker pull gravitl/netmaker:v1.8.5
           docker pull gravitl/netmaker-ui:v1.8.5
-          docker pull caddy:2.11.9
           docker pull eclipse-mosquitto:2.0.23-openssl
           docker pull gravitl/netmaker-exporter:v1.0.0
           docker pull busybox:1.37.0
