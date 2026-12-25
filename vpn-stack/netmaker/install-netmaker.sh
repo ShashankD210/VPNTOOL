@@ -108,6 +108,14 @@ docker build -t vpntool/caddy:2.11.9-hardened -f "$CADDY_BUILD_DIR/Dockerfile" "
 if grep -Eq 'image:[[:space:]]*caddy:' "$COMPOSE_FILE"; then
   sed -i -E 's|image:[[:space:]]*caddy:[^[:space:]]+|image: vpntool/caddy:2.11.9-hardened|' "$COMPOSE_FILE"
 fi
+cat >> "$OVERRIDE_FILE" <<'EOF'
+
+services:
+  caddy:
+    user: "1000:1000"
+    cap_add:
+      - NET_BIND_SERVICE
+EOF
 
 cd "$NETMAKER_INSTALL_DIR"
 docker compose config --quiet
