@@ -48,7 +48,7 @@ The Flask application provides a public vulnerability submission form and a pass
    sudo chown -R 10001:10001 bbp-vdp-program/intake-tool/data
    ```
 5. Start with `docker compose up -d --build`. Redis is private to the Compose network and provides shared rate-limit storage.
-6. Keep the admin dashboard behind the VPN or an identity-aware proxy with MFA. The local Flask login remains enabled as a second control.
+6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
 
 ## CI and dependency maintenance
 
