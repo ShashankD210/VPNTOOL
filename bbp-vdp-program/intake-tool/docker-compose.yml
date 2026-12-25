@@ -19,12 +19,25 @@ services:
       - ../docs:/app/static/docs:ro
     restart: unless-stopped
     networks:
-      - intake_net
+      - app_net
+      - data_net
     depends_on:
       redis:
         condition: service_healthy
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 100
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   caddy:
     image: caddy:2.11.9-alpine
@@ -38,17 +51,24 @@ services:
       - ./data/caddy_config:/config
     restart: unless-stopped
     networks:
-      - intake_net
+      - edge_net
+      - app_net
     depends_on:
-      - intake-app
+      intake-app:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
 
   redis:
     image: redis:8.12.2-alpine3.23
     container_name: bbp-vdp-redis
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
     restart: unless-stopped
     networks:
-      - intake_net
+      - data_net
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -56,7 +76,18 @@ services:
       retries: 5
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    mem_limit: 96m
+    cpus: 0.25
+    pids_limit: 50
 
 networks:
-  intake_net:
+  edge_net:
     driver: bridge
+  app_net:
+    driver: bridge
+  data_net:
+    driver: bridge
+    internal: true

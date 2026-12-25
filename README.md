@@ -28,12 +28,12 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 3. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
 4. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
 5. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
-6. Optional Grafana OIDC settings are documented in [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md). Enforce MFA in the identity provider itself.
-7. Run `docker compose config`, then `docker compose up -d` and review container logs.
+6. Grafana is restricted to the VPN subnet and its OIDC configuration uses strict group-to-role mapping. Follow [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md) to enable IdP MFA and wg-easy account 2FA.
+7. Run `docker compose config`, then `docker compose up -d` and review container logs. The optional `vpn-stack/scripts/check-wg.sh` watchdog now queries peers inside the wg-easy container; configure `WG_ALERT_EMAIL` and use it only for peers expected to remain online.
 
 ### Backups and restore
 
-Schedule `vpn-stack/scripts/backup-vpn.sh` nightly. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
+Schedule `vpn-stack/scripts/backup-vpn.sh` nightly and `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` according to your recovery-point objective. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
 
 ## BBP / VDP intake tool
 
@@ -47,12 +47,17 @@ The Flask application provides a public vulnerability submission form and a pass
    mkdir -p bbp-vdp-program/intake-tool/data
    sudo chown -R 10001:10001 bbp-vdp-program/intake-tool/data
    ```
-5. Start with `docker compose up -d --build`. Redis is private to the Compose network and provides shared rate-limit storage.
+5. Start with `docker compose up -d --build`. Redis is isolated on an internal data network and provides shared rate-limit storage. The app container has a read-only root filesystem and explicit resource limits.
 6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
+7. Schedule `bash scripts/backup-intake-db.sh` and test `bash scripts/restore-intake-db.sh [snapshot]` using an encrypted SQLite snapshot in a staging instance.
+
+## Optional Netmaker mesh
+
+The optional Netmaker installer and security/backup runbooks are under [`vpn-stack/netmaker/`](vpn-stack/netmaker/). Netmaker runs as a separate stack/host from wg-easy. The wrapper pins its upstream installer, uses `/opt/netmaker` for persistent state, and the dedicated backup scripts include Docker named volumes. See [Netmaker security guidance](vpn-stack/netmaker/SECURITY.md) before enabling OAuth, enrolling nodes, or opening firewall ports.
 
 ## CI and dependency maintenance
 
-GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks shell script syntax, audits Python dependencies, and scans repository misconfiguration/vulnerabilities. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
+GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks recovery-script syntax, audits Python dependencies, scans source with CodeQL, and scans pinned container images and the repository for secrets. The container scan also builds the intake image from the pinned Python base. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
 
 ## Production gate
 
