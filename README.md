@@ -51,6 +51,10 @@ The Flask application provides a public vulnerability submission form and a pass
 6. Keep the admin dashboard behind the VPN or an identity-aware proxy. Optional OIDC administrator login is documented in [IDENTITY-MFA.md](bbp-vdp-program/intake-tool/IDENTITY-MFA.md); when enabled, local password login is disabled and the IdP must enforce MFA.
 7. Schedule `bash scripts/backup-intake-db.sh` and test `bash scripts/restore-intake-db.sh [snapshot]` using an encrypted SQLite snapshot in a staging instance.
 
+## Optional Netmaker mesh
+
+The optional Netmaker installer and security/backup runbooks are under [`vpn-stack/netmaker/`](vpn-stack/netmaker/). Netmaker runs as a separate stack/host from wg-easy. The wrapper pins its upstream installer, uses `/opt/netmaker` for persistent state, and the dedicated backup scripts include Docker named volumes. See [Netmaker security guidance](vpn-stack/netmaker/SECURITY.md) before enabling OAuth, enrolling nodes, or opening firewall ports.
+
 ## CI and dependency maintenance
 
 GitHub Actions runs Flask security/application tests, validates both Compose configurations, checks recovery-script syntax, audits Python dependencies, scans source with CodeQL, and scans pinned container images and the repository for secrets. The container scan also builds the intake image from the pinned Python base. Dependabot proposes weekly Docker, pip, and GitHub Actions updates. Review and test updates before deployment; automated scans do not replace runtime testing or an operational restore drill.
