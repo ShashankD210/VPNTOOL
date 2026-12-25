@@ -7,7 +7,7 @@ Official migration guide: https://wg-easy.github.io/wg-easy/v15.4/advanced/migra
 ## Before changing production
 
 1. Schedule a maintenance window and notify VPN users.
-2. Confirm the host is **amd64 or arm64**. The upstream v15 migration guide says ARMv6 and ARMv7 are not supported; do not attempt this migration on those architectures without a separately validated replacement.
+2. Confirm that the published v15 image manifest supports the host architecture. The upstream v15 migration guide explicitly excludes ARMv6 and ARMv7; do not attempt this migration on those architectures without a separately validated replacement.
 3. In the existing wg-easy UI, download the built-in backup (`wg0.json`). Also copy the entire `vpn-stack/data/wg-easy` directory to encrypted offline storage.
 4. Back up the current Compose file, Caddyfile, environment file, and any custom firewall / WireGuard settings. Record the old image tag and environment values.
 5. Verify the archive and ensure the JSON backup is readable. Never commit either backup to Git.
