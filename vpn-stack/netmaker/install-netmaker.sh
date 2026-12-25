@@ -108,6 +108,6 @@ Production follow-up:
 1. Review netmaker.env; set ALLOWED_EMAIL_DOMAINS to your exact organization domain(s).
 2. Enable Netmaker MFA for all administrator accounts.
 3. Configure least-privilege network ACLs before enrolling untrusted devices.
-4. Run scripts/backup-netmaker.sh and complete the restore drill in SECURITY.md.
+4. Run the repository backup script (vpn-stack/netmaker/backup-netmaker.sh) and complete the restore drill in SECURITY.md.
 5. Restrict inbound ports at the host/cloud firewall to the documented services actually used.
 EOF
