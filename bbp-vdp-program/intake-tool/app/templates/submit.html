@@ -3,43 +3,33 @@
 {% block content %}
 <h1>Report a security vulnerability</h1>
 <p class="sub">
-  Read our <a href="/static/docs/VDP-POLICY.md" target="_blank">Vulnerability Disclosure Policy</a>
-  and <a href="/static/docs/BBP-POLICY.md" target="_blank">Bug Bounty Policy</a> before submitting.
+  Read our <a href="/static/docs/VDP-POLICY.md" target="_blank" rel="noopener noreferrer">Vulnerability Disclosure Policy</a>
+  and <a href="/static/docs/BBP-POLICY.md" target="_blank" rel="noopener noreferrer">Bug Bounty Policy</a> before submitting.
   Please do not include real exploit payloads against production data beyond what's needed to
   demonstrate impact.
 </p>
 
 <div class="card">
   <form method="POST" action="{{ url_for('submit') }}">
-
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Program <span class="hint">— which policy applies to this report</span></label>
     <select name="program_type" required>
-      {% for p in program_types %}
-        <option value="{{ p }}">{{ p }}</option>
-      {% endfor %}
+      {% for p in program_types %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
     </select>
-
     <label>Your name <span class="hint">— optional if reporting anonymously</span></label>
-    <input type="text" name="researcher_name" placeholder="Jane Researcher">
-
+    <input type="text" name="researcher_name" maxlength="200" placeholder="Jane Researcher">
     <label>Your email <span class="hint">— required so we can follow up</span></label>
-    <input type="email" name="researcher_email" required placeholder="you@example.com">
-
+    <input type="email" name="researcher_email" maxlength="254" required placeholder="you@example.com">
     <label>Report title</label>
-    <input type="text" name="title" required placeholder="Stored XSS in profile bio field">
-
+    <input type="text" name="title" maxlength="200" required placeholder="Stored XSS in profile bio field">
     <label>Affected asset <span class="hint">— URL, endpoint, or app name</span></label>
-    <input type="text" name="asset" required placeholder="https://app.yourdomain.com/profile">
-
+    <input type="text" name="asset" maxlength="500" required placeholder="https://app.yourdomain.com/profile">
     <label>Description</label>
-    <textarea name="description" required placeholder="What is the vulnerability? What component/parameter is affected?"></textarea>
-
+    <textarea name="description" maxlength="20000" required placeholder="What is the vulnerability? What component/parameter is affected?"></textarea>
     <label>Steps to reproduce</label>
-    <textarea name="steps_to_reproduce" required placeholder="1. Log in as user A&#10;2. Navigate to...&#10;3. Submit payload: ...&#10;4. Observe..."></textarea>
-
+    <textarea name="steps_to_reproduce" maxlength="20000" required placeholder="1. Log in as user A&#10;2. Navigate to...&#10;3. Observe..."></textarea>
     <label>Impact <span class="hint">— what can an attacker actually do with this?</span></label>
-    <textarea name="impact" required placeholder="e.g. Allows any authenticated user to execute JS in another user's session, leading to session token theft."></textarea>
-
+    <textarea name="impact" maxlength="10000" required placeholder="Describe the security impact and affected users or data."></textarea>
     <button type="submit">Submit report</button>
   </form>
 </div>
