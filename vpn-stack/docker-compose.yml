@@ -1,9 +1,13 @@
 services:
   wg-easy:
-    image: ghcr.io/wg-easy/wg-easy:15.5.0
+    image: vpntool/wg-easy:15.5.0-hardened
+    build:
+      context: ./wg-easy
+      args:
+        WG_EASY_BASE: ghcr.io/wg-easy/wg-easy:15.5.0
     container_name: wg-easy
     volumes:
-      # Keep legacy v14 data untouched; v15 imports wg0.json in its setup wizard.
+      # Preserve legacy v14 data; v15 imports wg0.json into this fresh directory.
       - ./data/wg-easy-v15:/etc/wireguard
       - /lib/modules:/lib/modules:ro
     ports:
@@ -35,6 +39,8 @@ services:
       - vpn_net
     depends_on:
       - wg-easy
+    security_opt:
+      - no-new-privileges:true
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -44,6 +50,8 @@ services:
     restart: unless-stopped
     networks:
       - vpn_net
+    security_opt:
+      - no-new-privileges:true
 
   prometheus:
     image: prom/prometheus:v3.17.0
@@ -54,6 +62,8 @@ services:
     restart: unless-stopped
     networks:
       - vpn_net
+    security_opt:
+      - no-new-privileges:true
 
   grafana:
     image: grafana/grafana:13.4.1
@@ -74,6 +84,10 @@ services:
       GF_AUTH_GENERIC_OAUTH_TOKEN_URL: ${GRAFANA_OIDC_TOKEN_URL:-}
       GF_AUTH_GENERIC_OAUTH_API_URL: ${GRAFANA_OIDC_API_URL:-}
       GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "false"
+      GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH: "groups"
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(groups[*], '${GRAFANA_OIDC_ADMIN_GROUP:-grafana-admins}') && 'Admin' || 'Viewer'"
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN: "false"
     volumes:
       - ./data/grafana:/var/lib/grafana
     restart: unless-stopped
@@ -81,6 +95,9 @@ services:
       - vpn_net
     security_opt:
       - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 200
 
 networks:
   vpn_net:
