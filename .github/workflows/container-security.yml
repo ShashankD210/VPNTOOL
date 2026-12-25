@@ -33,6 +33,7 @@ jobs:
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml config --quiet
           bash -n vpn-stack/scripts/backup-vpn.sh
           bash -n vpn-stack/scripts/verify-backup.sh
+          bash -n vpn-stack/scripts/check-wg.sh
           bash -n bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
           bash -n bbp-vdp-program/intake-tool/scripts/restore-intake-db.sh
           bash -n vpn-stack/netmaker/install-netmaker.sh
