@@ -39,6 +39,9 @@ if [[ ! -f "$STAGING/config.tar.gz" || ! -d "$STAGING/volumes" ]]; then
 fi
 
 # Preserve current config for manual rollback; volumes are replaced below.
+if [[ -f "$NETMAKER_DIR/docker-compose.yml" ]]; then
+  (cd "$NETMAKER_DIR" && docker compose down)
+fi
 if [[ -d "$NETMAKER_DIR" ]]; then
   mv "$NETMAKER_DIR" "$OLD_CONFIG"
 fi
