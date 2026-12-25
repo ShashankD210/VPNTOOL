@@ -100,9 +100,20 @@ if [[ -f "$OVERRIDE_FILE" ]]; then
   sed -i 's|grafana/grafana:latest|grafana/grafana:13.4.1|g' "$OVERRIDE_FILE"
 fi
 
+# Replace Netmaker's Caddy image with the same locally built, patched runtime
+# used by the primary VPN and intake stacks. Build it before pulling other images.
+CADDY_BUILD_DIR="$(cd "$SCRIPT_DIR/../../shared/caddy" && pwd)"
+docker build -t vpntool/caddy:2.11.9-hardened -f "$CADDY_BUILD_DIR/Dockerfile" "$CADDY_BUILD_DIR"
+if grep -Eq 'image:[[:space:]]*caddy:' "$COMPOSE_FILE"; then
+  sed -i -E 's|image:[[:space:]]*caddy:[^[:space:]]+|image: vpntool/caddy:2.11.9-hardened|' "$COMPOSE_FILE"
+fi
+
 cd "$NETMAKER_INSTALL_DIR"
 docker compose config --quiet
-docker compose pull
+mapfile -t PULL_SERVICES < <(docker compose config --services | grep -vx 'caddy' || true)
+if [[ ${#PULL_SERVICES[@]} -gt 0 ]]; then
+  docker compose pull "${PULL_SERVICES[@]}"
+fi
 docker compose up -d --force-recreate
 
 cat <<EOF
