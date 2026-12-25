@@ -27,6 +27,15 @@ jobs:
           sed -i 's/REPLACE_WITH_A_RANDOM_SECRET_KEY/ci-only-not-a-secret/' bbp-vdp-program/intake-tool/.env
           sed -i 's/REPLACE_WITH_WERKZEUG_PASSWORD_HASH/ci-only-not-a-hash/' bbp-vdp-program/intake-tool/.env
 
+      - name: Validate Compose and backup scripts
+        run: |
+          docker compose -f vpn-stack/docker-compose.yml config --quiet
+          docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml config --quiet
+          bash -n vpn-stack/scripts/backup-vpn.sh
+          bash -n vpn-stack/scripts/verify-backup.sh
+          bash -n bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
+          bash -n bbp-vdp-program/intake-tool/scripts/restore-intake-db.sh
+
       - name: Pull pinned production images
         run: |
           docker compose -f vpn-stack/docker-compose.yml pull
