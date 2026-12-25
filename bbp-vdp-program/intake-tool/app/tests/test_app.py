@@ -1,8 +1,10 @@
 import os
 import re
 import tempfile
+import sys
 
 _TEST_DIR = tempfile.mkdtemp(prefix="intake-tests-")
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key-not-for-production")
 os.environ.setdefault("ADMIN_USERNAME", "test-admin")
 os.environ.setdefault("ADMIN_PASSWORD_HASH", "scrypt:32768:8:1$test$invalid")
