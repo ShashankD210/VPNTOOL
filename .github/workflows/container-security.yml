@@ -60,10 +60,10 @@ jobs:
 
       - name: Smoke-test hardened Caddy runtime
         run: |
-          printf ':80 { respond /health 200 }\\n' > "$RUNNER_TEMP/Caddyfile"
-          docker run -d --name caddy-smoke --security-opt no-new-privileges:true --cap-add NET_BIND_SERVICE \\
-            -p 127.0.0.1:18080:80 \\
-            -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" \\
+          printf ':80 { respond /health 200 }\n' > "$RUNNER_TEMP/Caddyfile"
+          docker run -d --name caddy-smoke --security-opt no-new-privileges:true --cap-add NET_BIND_SERVICE \
+            -p 127.0.0.1:18080:80 \
+            -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" \
             vpntool/caddy:2.11.9-hardened
           trap 'docker rm -f caddy-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 20); do
