@@ -3,3 +3,4 @@ Werkzeug==3.0.3
 gunicorn==22.0.0
 Flask-WTF==1.2.2
 Flask-Limiter==3.12.0
+Authlib==1.10.0
