@@ -151,6 +151,13 @@ def add_security_headers(response):
     return response
 
 
+@app.route("/healthz", methods=["GET"])
+def healthz():
+    # Liveness only; readiness depends on Redis and SQLite and is monitored
+    # through container health and application logs.
+    return {"status": "ok"}
+
+
 @app.route("/", methods=["GET"])
 def index():
     return render_template("submit.html", program_types=PROGRAM_TYPES)
