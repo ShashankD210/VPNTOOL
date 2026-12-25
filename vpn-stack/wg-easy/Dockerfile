@@ -21,7 +21,7 @@ RUN npm install --global corepack@latest \
 
 # Apply exact security fixes for vulnerable transitive frontend packages.
 # pnpm v12 reads dependency overrides from the workspace configuration.
-RUN printf '%s\\n' \
+RUN printf '%s\n' \
     "overrides:" \
     "  '@intlify/core': 11.4.19" \
     "  '@intlify/core-base': 11.4.19" \
