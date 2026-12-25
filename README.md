@@ -45,7 +45,7 @@ The Flask application provides a public vulnerability submission form and a pass
 3. Set the real hostname in `bbp-vdp-program/intake-tool/Caddyfile`.
 4. Prepare Caddy storage for UID 1000 and the Flask data directory for UID 10001:
    ```sh
-   sudo install -d -o 1000 -g 1000 bbp-vdp-program/intake-tool/data/caddy_data bbp-vdp-program/intake-tool/data/caddy_config
+   sudo install -d -o 1000 -g 1000 bbp-vdp-program/intake-tool/caddy_data bbp-vdp-program/intake-tool/caddy_config
    ```
 5. Prepare the host data directory for the unprivileged container user:
    ```sh
