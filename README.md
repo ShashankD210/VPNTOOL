@@ -220,7 +220,7 @@ tar -czf /backups/bbp-vdp-backup-$(date +%F).tar.gz bbp-vdp-program/intake-tool/
 
 ### Security notes for the tool itself
 - Keep the admin dashboard behind a VPN, IP allowlist, or SSO proxy where practical; reports may contain sensitive vulnerability details.
-- The built-in rate limiter uses in-memory storage by default. Configure a shared Redis URL with `RATELIMIT_STORAGE_URI` for multi-worker/multi-instance deployments.
+- Rate limits are stored in the private Redis service so the limits apply consistently across Gunicorn workers. For multiple app instances, point `RATELIMIT_STORAGE_URI` at a shared Redis service.
 - MFA is not built in; use an identity-aware proxy if MFA is required.
 - SQLite is fine for low-to-moderate submission volume; if you expect
   high traffic, migrate `app.py` to Postgres
