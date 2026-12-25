@@ -33,7 +33,7 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 
 ### Backups and restore
 
-Schedule `vpn-stack/scripts/backup-vpn.sh` nightly. Store backups encrypted off-host; archives contain VPN private keys. Run `vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
+Schedule `vpn-stack/scripts/backup-vpn.sh` nightly. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
 
 ## BBP / VDP intake tool
 
