@@ -45,6 +45,9 @@ services:
       context: ../../shared/caddy
       dockerfile: Dockerfile
     container_name: bbp-vdp-caddy
+    user: "1000:1000"
+    cap_add:
+      - NET_BIND_SERVICE
     ports:
       - "80:80"
       - "443:443"
