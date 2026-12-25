@@ -40,7 +40,7 @@ fi
 
 # Validate nested config archive and ensure every declared named volume has a snapshot.
 CONFIG_LISTING="$(tar -tzf "$STAGING/config.tar.gz")"
-if printf '%s\\n' "$CONFIG_LISTING" | grep -Eq '(^/|(^|/)\\.\\.(/|$))'; then
+if printf '%s\\n' "$CONFIG_LISTING" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
   echo "Config archive contains an unsafe path." >&2
   exit 1
 fi
@@ -76,7 +76,7 @@ for volume_archive in "$STAGING"/volumes/*.tar.gz; do
     echo "Unexpected Docker volume name in backup: $volume" >&2
     exit 1
   fi
-  if tar -tzf "$volume_archive" | grep -Eq '(^/|(^|/)\\.\\.(/|$))'; then
+  if tar -tzf "$volume_archive" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
     echo "Volume archive contains an unsafe path: $volume" >&2
     exit 1
   fi
