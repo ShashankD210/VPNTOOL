@@ -13,7 +13,7 @@ RUN git init \
 RUN go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && go version \
-    && go build -trimpath -ldflags="-s -w" -o /out/caddy .
+    && go build -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy
 
 FROM ${CADDY_BASE}
 RUN apk upgrade --no-cache \
