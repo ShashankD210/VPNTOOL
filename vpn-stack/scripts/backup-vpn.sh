@@ -1,40 +1,44 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
-# backup-vpn.sh
-# Backs up wg-easy data, Netmaker data, and stack config files into a
-# single dated tarball. Optionally syncs offsite via rclone.
-#
-# Schedule nightly via cron, e.g.:
-#   0 2 * * * /path/to/backup-vpn.sh >> /var/log/backup-vpn.log 2>&1
-
+# Backs up both legacy v14 and current v15 wg-easy data plus stack config.
+# Schedule nightly via cron. Keep backups encrypted and off-host.
 set -euo pipefail
+umask 077
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="/backups"
-DATE=$(date +%F)
+BACKUP_DIR="${BACKUP_DIR:-/backups}"
+DATE="$(date +%F)"
 ARCHIVE="$BACKUP_DIR/vpn-backup-$DATE.tar.gz"
-NETMAKER_DATA="/root/netmaker-data"   # adjust to wherever nm-quick.sh placed it
+NETMAKER_DATA="${NETMAKER_DATA:-/root/netmaker-data}"
 
 mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
 
 TARGETS=(
-    "$STACK_DIR/data/wg-easy"
-    "$STACK_DIR/docker-compose.yml"
-    "$STACK_DIR/Caddyfile"
-    "$STACK_DIR/monitoring/prometheus.yml"
+  "$STACK_DIR/docker-compose.yml"
+  "$STACK_DIR/Caddyfile"
+  "$STACK_DIR/monitoring/prometheus.yml"
 )
+for data_dir in "$STACK_DIR/data/wg-easy" "$STACK_DIR/data/wg-easy-v15"; do
+  if [[ -d "$data_dir" ]]; then TARGETS+=("$data_dir"); fi
+done
+if [[ -d "$NETMAKER_DATA" ]]; then TARGETS+=("$NETMAKER_DATA"); fi
 
-if [ -d "$NETMAKER_DATA" ]; then
-    TARGETS+=("$NETMAKER_DATA")
+if [[ ${#TARGETS[@]} -eq 3 ]]; then
+  echo "No wg-easy data directory found; refusing to create an incomplete VPN backup." >&2
+  exit 1
 fi
 
 tar -czf "$ARCHIVE" "${TARGETS[@]}"
+chmod 600 "$ARCHIVE"
+sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+chmod 600 "$ARCHIVE.sha256"
 
-echo "$(date): Backup created at $ARCHIVE"
+echo "$(date -Is): Backup created at $ARCHIVE"
+echo "Verify with: $STACK_DIR/scripts/verify-backup.sh $ARCHIVE"
 
-# Optional offsite sync - requires rclone configured with a remote named 'remote'
-# Uncomment to enable:
-# rclone copy "$ARCHIVE" remote:vpn-backups/
+# Optional offsite sync - configure an encrypted rclone remote first.
+# rclone copy "$ARCHIVE" "$ARCHIVE.sha256" remote:vpn-backups/
 
-# Keep only the last 14 days of local backups
 find "$BACKUP_DIR" -name "vpn-backup-*.tar.gz" -mtime +14 -delete
+find "$BACKUP_DIR" -name "vpn-backup-*.tar.gz.sha256" -mtime +14 -delete
