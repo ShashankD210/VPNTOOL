@@ -28,9 +28,10 @@ Each script prompts for: **1)** VPN stack, **2)** BBP/VDP intake tool, or
 **3)** both (default). They print OS-specific install hints if Docker or its
 daemon is missing.
 
-> Before launching, fill in the config placeholders in each sub-project's
-> `docker-compose.yml` / `Caddyfile` (domains, `WG_HOST`, `PASSWORD`,
-> `ADMIN_PASSWORD_HASH`, `SECRET_KEY`) as described in the sections below.
+> Before launching, copy each sub-project's `.env.example` to `.env` in that
+> same directory and replace every placeholder with unique, strong values.
+> Never commit a populated `.env` file. Configure the domains in each
+> `Caddyfile` and point DNS at the relevant server.
 
 ---
 
@@ -59,9 +60,10 @@ vpn-stack/
 
 ## Setup order
 
-1. **Edit config placeholders**
-   - `vpn-stack/docker-compose.yml`: set `WG_HOST` and `PASSWORD`
-   - `vpn-stack/Caddyfile`: set your real domain(s), point DNS A records at this server
+1. **Create deployment configuration**
+   - Copy `vpn-stack/.env.example` to `vpn-stack/.env` and set `WG_HOST`, `WG_EASY_PASSWORD`, and a unique `GRAFANA_ADMIN_PASSWORD`.
+   - Set the real domain(s) in `vpn-stack/Caddyfile` and point DNS A records at this server.
+   - Keep the populated `.env` file private; it is excluded by `.gitignore`.
 
 2. **Open required ports** on your firewall/security group:
    - `51820/udp` - WireGuard
@@ -85,8 +87,8 @@ vpn-stack/
    separate server/subdomain from the core stack above.
 
 7. **Enable monitoring** - Grafana is reachable at
-   `https://grafana.yourdomain.com` (default login `admin` / `admin`,
-   change immediately). Add Prometheus as a data source
+   `https://grafana.yourdomain.com` using the admin password from your private
+   `.env` file. Add Prometheus as a data source
    (`http://prometheus:9090`) and import a Node Exporter dashboard
    (e.g. Grafana dashboard ID `1860`).
 
@@ -177,12 +179,17 @@ significantly, consider migrating to one of those platforms.
 
 ### Setup
 
-1. **Set real credentials** in `bbp-vdp-program/intake-tool/docker-compose.yml`:
+1. **Create deployment credentials** - copy
+   `bbp-vdp-program/intake-tool/.env.example` to `.env` in that directory.
+   Generate a password hash with:
    ```bash
    python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_REAL_PASSWORD'))"
    ```
-   Paste the output into `ADMIN_PASSWORD_HASH`, and set a random
-   `SECRET_KEY` (e.g. `openssl rand -hex 32`).
+   Put the output in `ADMIN_PASSWORD_HASH` and generate a separate random
+   `SECRET_KEY` (e.g. `openssl rand -hex 32`). The app refuses to start if
+   either required secret is missing. CSRF protection, login/submission rate
+   limits, secure session cookies, request-size limits, and input validation
+   are enabled by default.
 
 2. **Set your domain** in `bbp-vdp-program/intake-tool/Caddyfile` (`reports.yourdomain.com`) and
    point DNS at your server.
@@ -210,12 +217,9 @@ tar -czf /backups/bbp-vdp-backup-$(date +%F).tar.gz bbp-vdp-program/intake-tool/
 ```
 
 ### Security notes for the tool itself
-- Change `ADMIN_PASSWORD_HASH` and `SECRET_KEY` before deploying —
-  the defaults in the compose file are placeholders only
-- The admin dashboard has no rate limiting or MFA built in; if this
-  will hold sensitive reports (e.g. unpatched critical vulns), put it
-  behind an additional layer such as a VPN, IP allowlist in the
-  Caddyfile, or an SSO proxy
+- Keep the admin dashboard behind a VPN, IP allowlist, or SSO proxy where practical; reports may contain sensitive vulnerability details.
+- The built-in rate limiter uses in-memory storage by default. Configure a shared Redis URL with `RATELIMIT_STORAGE_URI` for multi-worker/multi-instance deployments.
+- MFA is not built in; use an identity-aware proxy if MFA is required.
 - SQLite is fine for low-to-moderate submission volume; if you expect
   high traffic, migrate `app.py` to Postgres
 
