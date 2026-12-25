@@ -24,7 +24,7 @@ if ! docker compose -f "$STACK_DIR/docker-compose.yml" ps --services --filter st
 fi
 
 NOW="$(date +%s)"
-docker compose -f "$STACK_DIR/docker-compose.yml" exec -T wg-easy wg show "$INTERFACE" latest-handshakes |
+docker compose -f "$STACK_DIR/docker-compose.yml" exec -T wg-easy awg show "$INTERFACE" latest-handshakes |
 while read -r PUBKEY LAST_HANDSHAKE; do
   [[ "$PUBKEY" =~ ^[A-Za-z0-9+/=]+$ ]] || continue
   [[ "$LAST_HANDSHAKE" =~ ^[0-9]+$ ]] || continue
