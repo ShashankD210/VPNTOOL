@@ -8,7 +8,6 @@ BACKUP_DIR="${BACKUP_DIR:-/backups}"
 DATE="$(date -u +%F)"
 ARCHIVE="$BACKUP_DIR/vpn-backup-$DATE.tar.gz"
 TMP_ARCHIVE="$ARCHIVE.tmp.$$"
-NETMAKER_DATA="${NETMAKER_DATA:-/root/netmaker-data}"
 
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
@@ -42,7 +41,6 @@ if [[ "$found_wg_data" != true ]]; then
   echo "No wg-easy data directory found; refusing to create an incomplete VPN backup." >&2
   exit 1
 fi
-if [[ -d "$NETMAKER_DATA" ]]; then TARGETS+=("$NETMAKER_DATA"); fi
 
 # Archive relative paths (rather than absolute paths) so restore is portable.
 RELATIVE_TARGETS=()
