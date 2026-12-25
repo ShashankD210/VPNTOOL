@@ -3,18 +3,20 @@ services:
     build: ./app
     container_name: bbp-vdp-intake
     environment:
-      # CHANGE THESE before deploying:
-      - SECRET_KEY=change_this_to_a_long_random_string
-      - ADMIN_USERNAME=admin
-      # Generate with: python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_PASSWORD'))"
-      - ADMIN_PASSWORD_HASH=pbkdf2:sha256:600000$$changeme$$replacewithrealhash
-      - DB_PATH=/data/submissions.db
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the deployment .env file}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH in the deployment .env file}
+      DB_PATH: /data/submissions.db
+      SESSION_COOKIE_SECURE: "true"
+      RATELIMIT_STORAGE_URI: ${RATELIMIT_STORAGE_URI:-memory://}
     volumes:
       - ./data:/data
       - ../docs:/app/static/docs:ro
     restart: unless-stopped
     networks:
       - intake_net
+    security_opt:
+      - no-new-privileges:true
 
   caddy:
     image: caddy:2-alpine
@@ -23,7 +25,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./data/caddy_data:/data
       - ./data/caddy_config:/config
     restart: unless-stopped
