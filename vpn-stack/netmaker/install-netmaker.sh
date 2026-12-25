@@ -45,6 +45,11 @@ trap - EXIT
 
 echo "Netmaker's persistent installation directory is $NETMAKER_INSTALL_DIR."
 echo "Starting the official installer. Pass -c, -p, -m, or -s as required."
+for arg in "$@"; do
+  if [[ "$arg" == -*m* ]]; then
+    echo "WARNING: Pro monitoring downloads dashboards/config from unversioned downloads.netmaker.io URLs; review those assets before production use." >&2
+  fi
+done
 "$NETMAKER_INSTALL_DIR/nm-quick.sh" "$@"
 
 ENV_FILE="$NETMAKER_INSTALL_DIR/netmaker.env"
