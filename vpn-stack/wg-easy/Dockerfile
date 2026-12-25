@@ -32,7 +32,7 @@ RUN git init \
     && git fetch --depth 1 origin b5928efb6ca19f0153958460c3d141f04abc5c2e \
     && git checkout --detach FETCH_HEAD \
     && git tag v3.1.20260828 \
-    && go get golang.org/x/crypto@v0.55.0 golang.org/x/net@v0.64.0 \
+    && go get golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && go version \
     && make
