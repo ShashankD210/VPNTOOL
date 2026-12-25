@@ -40,7 +40,7 @@ fi
 
 # Validate nested config archive and ensure every declared named volume has a snapshot.
 CONFIG_LISTING="$(tar -tzf "$STAGING/config.tar.gz")"
-if printf '%s\\n' "$CONFIG_LISTING" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+if printf '%s\n' "$CONFIG_LISTING" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
   echo "Config archive contains an unsafe path." >&2
   exit 1
 fi
@@ -59,6 +59,19 @@ for volume in "${EXPECTED_VOLUMES[@]}"; do
   fi
 done
 
+for volume_archive in "$STAGING"/volumes/*.tar.gz; do
+  [[ -f "$volume_archive" ]] || continue
+  volume="$(basename "$volume_archive" .tar.gz)"
+  if [[ ! "$volume" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+    echo "Unexpected Docker volume name in backup: $volume" >&2
+    exit 1
+  fi
+  if tar -tzf "$volume_archive" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+    echo "Volume archive contains an unsafe path: $volume" >&2
+    exit 1
+  fi
+done
+
 # Preserve current config for manual rollback; volumes are replaced below.
 if [[ -f "$NETMAKER_DIR/docker-compose.yml" ]]; then
   (cd "$NETMAKER_DIR" && docker compose down)
@@ -72,14 +85,6 @@ cp -a "$RESTORE_CONFIG_DIR" "$NETMAKER_DIR"
 for volume_archive in "$STAGING"/volumes/*.tar.gz; do
   [[ -f "$volume_archive" ]] || continue
   volume="$(basename "$volume_archive" .tar.gz)"
-  if [[ ! "$volume" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
-    echo "Unexpected Docker volume name in backup: $volume" >&2
-    exit 1
-  fi
-  if tar -tzf "$volume_archive" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
-    echo "Volume archive contains an unsafe path: $volume" >&2
-    exit 1
-  fi
   docker volume create "$volume" >/dev/null
   docker run --rm --network none -v "$volume:/target" -v "$STAGING/volumes:/backup:ro" busybox:1.37.0 \
     sh -c 'find /target -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar -xzf "/backup/$1.tar.gz" -C /target' sh "$volume"

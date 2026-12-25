@@ -18,7 +18,7 @@ The backup script locks against concurrent runs, writes a temporary archive, ato
 2. Retrieve the encrypted backup and decrypt it only on the protected host.
 3. Run the verifier. Extract the archive into a protected staging directory only after checksum validation.
 4. Restore the relevant data directory and reviewed configuration. Restore `.env` from the separate secret backup; never retrieve secrets from Git.
-5. Start the stack and inspect logs. For v15, if rebuilding from an exported configuration, use the setup wizard to import `wg0.json` as described in [MIGRATION-V15.md](MIGRATION-V15.md).
+5. Build the local hardened wg-easy image, then start the stack and inspect logs: `docker compose build wg-easy && docker compose up -d`. For v15, if rebuilding from an exported configuration, use the setup wizard to import `wg0.json` as described in [MIGRATION-V15.md](MIGRATION-V15.md).
 6. Verify an existing client handshake, DNS, routed networks, revoked-client behavior, Grafana authentication/access restrictions, and Prometheus targets.
 7. Record recovery time, data-loss window, failures, and corrective actions. Destroy the disposable host and securely remove temporary key material.
 

@@ -1,6 +1,10 @@
 services:
   wg-easy:
-    image: ghcr.io/wg-easy/wg-easy:15.5.0
+    image: vpntool/wg-easy:15.5.0-hardened
+    build:
+      context: ./wg-easy
+      args:
+        WG_EASY_BASE: ghcr.io/wg-easy/wg-easy:15.5.0
     container_name: wg-easy
     volumes:
       # Preserve legacy v14 data; v15 imports wg0.json into this fresh directory.

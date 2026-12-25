@@ -39,10 +39,14 @@ jobs:
           bash -n vpn-stack/netmaker/install-netmaker.sh
           bash -n vpn-stack/netmaker/backup-netmaker.sh
           bash -n vpn-stack/netmaker/restore-netmaker.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y shellcheck
+          shellcheck -S error vpn-stack/scripts/*.sh vpn-stack/netmaker/*.sh bbp-vdp-program/intake-tool/scripts/*.sh
 
       - name: Pull pinned production images
         run: |
-          docker compose -f vpn-stack/docker-compose.yml pull
+          docker compose -f vpn-stack/docker-compose.yml pull caddy node-exporter prometheus grafana
+          docker pull ghcr.io/wg-easy/wg-easy:15.5.0
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull caddy redis
           docker pull gravitl/netmaker:v1.8.5
           docker pull gravitl/netmaker-ui:v1.8.5
@@ -50,6 +54,9 @@ jobs:
           docker pull eclipse-mosquitto:2.0.23-openssl
           docker pull gravitl/netmaker-exporter:v1.0.0
           docker pull busybox:1.37.0
+
+      - name: Build hardened wg-easy image
+        run: docker compose -f vpn-stack/docker-compose.yml build wg-easy
 
       - name: Build intake application image
         run: |
@@ -62,7 +69,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          image-ref: ghcr.io/wg-easy/wg-easy:15.5.0
+          image-ref: vpntool/wg-easy:15.5.0-hardened
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
