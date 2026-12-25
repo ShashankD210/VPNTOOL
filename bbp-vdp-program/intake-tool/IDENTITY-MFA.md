@@ -14,7 +14,7 @@ This repository supports standards-based OpenID Connect (OIDC) for the Flask int
    - `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`
    - `OIDC_ADMIN_GROUP`: exact group value returned in the `groups` claim
 6. When OIDC is enabled, the local password login route is disabled. Keep `ADMIN_PASSWORD_HASH` unset or empty. Do not give the IdP application broad group membership.
-7. Restart with `docker compose up -d --build`. Test an authorized member, a non-member (must receive 403), an account without MFA (must be denied by the IdP), logout, and IdP outage behavior before production.
+7. Restart with `docker compose up -d --build`. Test an authorized member, a non-member (must receive 403), an account without MFA (must be denied by the IdP), local logout, and IdP outage behavior before production. The current logout clears the local application session; configure IdP session termination separately if your organization requires global single logout.
 
 The app trusts the IdP's signed OIDC response and group claim. Ensure the IdP is configured to issue the group claim for this client and that the issuer URL is the exact issuer identifier from its discovery document. Do not put the client secret in Git or logs.
 
