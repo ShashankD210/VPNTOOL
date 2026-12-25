@@ -59,7 +59,21 @@ jobs:
         run: docker build -t vpntool/caddy:2.11.9-hardened -f shared/caddy/Dockerfile shared/caddy
 
       - name: Smoke-test hardened Caddy runtime
-        run: docker run --rm --entrypoint /usr/bin/caddy vpntool/caddy:2.11.9-hardened version
+        run: |
+          printf ':80 { respond /health 200 }\n' > "$RUNNER_TEMP/Caddyfile"
+          docker run -d --name caddy-smoke --security-opt no-new-privileges:true --cap-add NET_BIND_SERVICE \
+            -p 127.0.0.1:18080:80 \
+            -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            vpntool/caddy:2.11.9-hardened
+          trap 'docker rm -f caddy-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs caddy-smoke
+          exit 1
 
       - name: Build hardened wg-easy image
         run: docker compose -f vpn-stack/docker-compose.yml build wg-easy

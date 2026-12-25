@@ -13,7 +13,7 @@ RUN git init \
 RUN go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && go version \
-    && go build -trimpath -ldflags="-s -w" -o /out/caddy .
+    && go build -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy
 
 FROM ${CADDY_BASE}
 RUN apk upgrade --no-cache \
@@ -22,6 +22,7 @@ RUN apk upgrade --no-cache \
     && mkdir -p /data/caddy /config/caddy \
     && chmod 1777 /data/caddy /config/caddy
 COPY --from=build /out/caddy /usr/bin/caddy
+RUN chmod 0755 /usr/bin/caddy && /usr/bin/caddy version
 USER 1000:1000
 LABEL org.opencontainers.image.title="Caddy hardened rebuild"
 LABEL org.opencontainers.image.version="2.11.9-hardened"
