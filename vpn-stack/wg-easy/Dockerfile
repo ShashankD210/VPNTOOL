@@ -20,7 +20,18 @@ RUN npm install --global corepack@latest \
     && corepack enable pnpm
 
 # Apply exact security fixes for vulnerable transitive frontend packages.
-RUN node -e 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));p.pnpm={...(p.pnpm||{}),overrides:{...(p.pnpm?.overrides||{}),"@intlify/core":"11.4.19","@intlify/core-base":"11.4.19","@intlify/shared":"11.4.19","brace-expansion":"5.0.11","http-cache-semantics":"4.3.0","tar":"7.5.24","undici":"6.29.1","ws":"8.23.0"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+# pnpm v12 reads dependency overrides from the workspace configuration.
+RUN printf '%s\n' \
+    "overrides:" \
+    "  '@intlify/core': 11.4.19" \
+    "  '@intlify/core-base': 11.4.19" \
+    "  '@intlify/shared': 11.4.19" \
+    "  brace-expansion: 5.0.11" \
+    "  http-cache-semantics: 4.3.0" \
+    "  tar: 8.0.2" \
+    "  undici: 6.29.1" \
+    "  ws: 8.23.0" \
+    >> pnpm-workspace.yaml
 RUN pnpm install --no-frozen-lockfile
 RUN pnpm build
 
@@ -32,7 +43,7 @@ RUN git init \
     && git fetch --depth 1 origin b5928efb6ca19f0153958460c3d141f04abc5c2e \
     && git checkout --detach FETCH_HEAD \
     && git tag v3.1.20260828 \
-    && go get golang.org/x/crypto@v0.55.0 golang.org/x/net@v0.64.0 \
+    && go get golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && go version \
     && make
