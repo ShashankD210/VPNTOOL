@@ -19,12 +19,16 @@ TARGETS=(
   "$STACK_DIR/Caddyfile"
   "$STACK_DIR/monitoring/prometheus.yml"
 )
+found_wg_data=false
 for data_dir in "$STACK_DIR/data/wg-easy" "$STACK_DIR/data/wg-easy-v15"; do
-  if [[ -d "$data_dir" ]]; then TARGETS+=("$data_dir"); fi
+  if [[ -d "$data_dir" ]]; then
+    TARGETS+=("$data_dir")
+    found_wg_data=true
+  fi
 done
 if [[ -d "$NETMAKER_DATA" ]]; then TARGETS+=("$NETMAKER_DATA"); fi
 
-if [[ ${#TARGETS[@]} -eq 3 ]]; then
+if [[ "$found_wg_data" != true ]]; then
   echo "No wg-easy data directory found; refusing to create an incomplete VPN backup." >&2
   exit 1
 fi
