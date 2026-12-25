@@ -3,6 +3,7 @@
 set -euo pipefail
 umask 077
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NETMAKER_DIR="${NETMAKER_INSTALL_DIR:-/opt/netmaker}"
 BACKUP_DIR="${BACKUP_DIR:-/backups/netmaker}"
 DATE="$(date -u +%F)"
@@ -75,7 +76,7 @@ mv -f "$TMP_ARCHIVE" "$ARCHIVE"
 chmod 600 "$ARCHIVE" "$ARCHIVE.sha256"
 
 echo "Netmaker backup created and checksummed: $ARCHIVE"
-echo "Run: bash $NETMAKER_DIR/restore-netmaker.sh $ARCHIVE"
+echo "Restore with: CONFIRM_RESTORE=YES bash $SCRIPT_DIR/restore-netmaker.sh $ARCHIVE"
 echo "Encrypt and copy the archive and checksum off-host."
 find "$BACKUP_DIR" -name "netmaker-backup-*.tar.gz" -mtime +30 -delete
 find "$BACKUP_DIR" -name "netmaker-backup-*.tar.gz.sha256" -mtime +30 -delete
