@@ -35,11 +35,20 @@ jobs:
           bash -n vpn-stack/scripts/verify-backup.sh
           bash -n bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
           bash -n bbp-vdp-program/intake-tool/scripts/restore-intake-db.sh
+          bash -n vpn-stack/netmaker/install-netmaker.sh
+          bash -n vpn-stack/netmaker/backup-netmaker.sh
+          bash -n vpn-stack/netmaker/restore-netmaker.sh
 
       - name: Pull pinned production images
         run: |
           docker compose -f vpn-stack/docker-compose.yml pull
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull caddy redis
+          docker pull gravitl/netmaker:v1.8.5
+          docker pull gravitl/netmaker-ui:v1.8.5
+          docker pull caddy:2.11.9
+          docker pull eclipse-mosquitto:2.0.23-openssl
+          docker pull gravitl/netmaker-exporter:v1.0.0
+          docker pull busybox:1.37.0
 
       - name: Build intake application image
         run: |
@@ -111,6 +120,59 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
+      - name: Scan Netmaker server image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: gravitl/netmaker:v1.8.5
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Netmaker UI image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: gravitl/netmaker-ui:v1.8.5
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Netmaker Caddy image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: caddy:2.11.9
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Netmaker Mosquitto image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: eclipse-mosquitto:2.0.23-openssl
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan Netmaker exporter image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: gravitl/netmaker-exporter:v1.0.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan BusyBox backup helper image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: busybox:1.37.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
       - name: Scan repository for committed secrets
         uses: aquasecurity/trivy-action@v0.36.0
         with:
