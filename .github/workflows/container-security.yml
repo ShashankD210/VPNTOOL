@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Avoid spending runner capacity on superseded commits for the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-scan:
     runs-on: ubuntu-latest
