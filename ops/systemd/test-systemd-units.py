@@ -21,7 +21,7 @@ REQUIRED_SERVICE_SETTINGS = {
     "type": "oneshot",
     "user": "root",
     "umask": "0077",
-    "noprivileges": "true",
+    "nonewprivileges": "true",
     "protectsystem": "full",
     "protecthome": "read-only",
     "privatedevices": "true",
