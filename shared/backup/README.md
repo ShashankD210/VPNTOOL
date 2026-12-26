@@ -24,3 +24,29 @@ Use the actual local backup directories configured by each backup job. The comma
 Schedule the script after each local backup completes, using a dedicated unprivileged service account and a protected rclone configuration. Alert on non-zero exit status. Retain remote versions according to the recovery policy and enable provider-side object versioning/immutability where available. Test recovery by downloading through the crypt remote, running the existing checksum/SQLite integrity checks, and performing the documented isolated restore drill.
 
 The script uses `rclone copyto` and `rclone cat`; it does not delete remote objects. It verifies transfer integrity, not provider durability, credential recovery, or a full application restore.
+
+## Example systemd scheduling
+
+The repository includes separate example service/timer pairs under `ops/systemd/` for the VPN host and intake host. They run the local backup first, then invoke the encrypted uploader as `ExecStartPost`; a failed local backup therefore does not proceed to upload. The timers use persistent daily schedules with randomized delays.
+
+Install only the pair appropriate to each independent host, remove the `.example` suffix, and review the commands before enabling them. Configure the matching root-owned environment file with restrictive permissions (`chmod 600`):
+
+VPN host, `/etc/vpntool/vpn-backup.env`:
+```sh
+VPNTOOL_ROOT=/opt/vpntool
+BACKUP_DIR=/backups
+RCLONE_REMOTE=secure-vpn:path/to/vpn
+RCLONE_CONFIG=/etc/vpntool/rclone.conf
+```
+
+Intake host, `/etc/vpntool/intake-backup.env`:
+```sh
+VPNTOOL_ROOT=/opt/vpntool
+BACKUP_DIR=/backups/intake-tool
+RCLONE_REMOTE=secure-vpn:path/to/intake
+RCLONE_CONFIG=/etc/vpntool/rclone.conf
+```
+
+Adjust `VPNTOOL_ROOT`, backup directories, remote names, and times to the actual host layout and recovery objectives. The examples run as root because the intake backup calls Docker Compose and both jobs may need privileged bind-mount access; membership in the Docker group is effectively root-equivalent. Keep the rclone config root-owned and readable only by root. If a dedicated backup identity and narrowly scoped Docker/volume access are available, adapt the units to that identity rather than granting broad privileges.
+
+Install the service and timer files into `/etc/systemd/system/`, then run `systemctl daemon-reload`, enable the appropriate timer, and verify it with `systemctl list-timers`. Test immediately with `systemctl start vpn-backup.service` or `systemctl start intake-backup.service`, then inspect `journalctl -u <service> --since today`. Configure host monitoring to alert on failed service units; the examples intentionally do not assume an email, PagerDuty, or other alert provider. A successful timer invocation is not a substitute for a periodic restore drill.
