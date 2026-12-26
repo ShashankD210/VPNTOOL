@@ -5,6 +5,7 @@ Description=Log and optionally notify about failed VPNTOOL backup unit %i
 Type=oneshot
 User=root
 UMask=0077
+EnvironmentFile=-/etc/vpntool/backup-alert.env
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=read-only
