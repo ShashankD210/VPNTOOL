@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly VPN state backup and encrypted off-site upload
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+RandomizedDelaySec=15m
+Persistent=true
+Unit=vpn-backup.service
+
+[Install]
+WantedBy=timers.target
