@@ -40,6 +40,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./data/caddy_data:/data
       - ./data/caddy_config:/config
+    environment:
+      GRAFANA_VPN_CIDR: ${GRAFANA_VPN_CIDR:-10.8.0.0/24}
     restart: unless-stopped
     networks:
       - vpn_net

@@ -1,5 +1,5 @@
 # Rebuild the official Caddy v2.11.9 source with patched Go stdlib/modules.
-# The release tag is signed and resolves to this immutable commit.
+# Fetch the signed release tag so Go build metadata retains the v2.11.9 version.
 ARG GO_BASE=golang:1.27.5-alpine
 ARG CADDY_BASE=caddy:2.11.9-alpine
 
@@ -8,12 +8,15 @@ RUN apk upgrade --no-cache && apk add --no-cache git
 WORKDIR /src/caddy
 RUN git init \
     && git remote add origin https://github.com/caddyserver/caddy.git \
-    && git fetch --depth 1 origin 0d98caea58f794f88e709b1bef2880996a471bca \
-    && git checkout --detach FETCH_HEAD
+    && git fetch --depth 1 origin refs/tags/v2.11.9:refs/tags/v2.11.9 \
+    && git checkout --detach refs/tags/v2.11.9 \
+    && test "$(git rev-parse HEAD)" = 0d98caea58f794f88e709b1bef2880996a471bca \
+    && git describe --exact-match --tags HEAD
 RUN go get github.com/klauspost/compress@v1.20.2 golang.org/x/net@v0.64.0 \
     && go mod tidy \
     && go version \
-    && go build -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy
+    && go build -trimpath -ldflags="-s -w" -o /out/caddy ./cmd/caddy \
+    && go version -m /out/caddy
 
 FROM ${CADDY_BASE}
 RUN apk upgrade --no-cache \

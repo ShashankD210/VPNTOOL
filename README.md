@@ -23,12 +23,12 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 
 ### Deploy
 
-1. Copy `vpn-stack/.env.example` to `vpn-stack/.env` and set a unique Grafana admin password.
+1. Copy `vpn-stack/.env.example` to `vpn-stack/.env`, set a unique Grafana admin password, and set `GRAFANA_VPN_CIDR` to the actual WireGuard client subnet configured in wg-easy (default `10.8.0.0/24`).
 2. Set the VPN and Grafana hostnames in `vpn-stack/Caddyfile`.
 3. Prepare the Caddy bind-mount directories for its unprivileged UID: `sudo install -d -o 1000 -g 1000 vpn-stack/data/caddy_data vpn-stack/data/caddy_config`. For existing directories, run `sudo chown -R 1000:1000` on those two paths after stopping Caddy.
 4. Open UDP 51820 and TCP 80/443 on the host firewall. Do not expose the wg-easy UI port 51821, Prometheus 9090, Node Exporter 9100, or Grafana 3000 directly.
 5. Complete the wg-easy v15 setup wizard through the HTTPS VPN hostname.
-6. Grafana is restricted by Caddy to the default WireGuard client subnet `10.8.0.0/24`. Confirm or change that CIDR to match the subnet actually configured in wg-easy before deployment.
+6. Grafana access is restricted by Caddy to `GRAFANA_VPN_CIDR`; verify access from an allowed VPN client and confirm a non-VPN client receives HTTP 403.
 7. Grafana is restricted to the VPN subnet and its OIDC configuration uses strict group-to-role mapping. Follow [vpn-stack/IDENTITY-MFA.md](vpn-stack/IDENTITY-MFA.md) to enable IdP MFA and wg-easy account 2FA.
 8. Run `docker compose config`, then `docker compose up -d --build` and review container logs. The wg-easy image is built locally from upstream v15.5.0 with updated Alpine packages and a rebuilt, pinned AmneziaWG Go helper. The optional `vpn-stack/scripts/check-wg.sh` watchdog now queries peers inside the wg-easy container; configure `WG_ALERT_EMAIL` and use it only for peers expected to remain online.
 

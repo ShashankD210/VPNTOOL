@@ -6,9 +6,9 @@ vpn.yourdomain.com {
 }
 
 grafana.yourdomain.com {
-    # Grafana is VPN-only by default. Change this CIDR only if you have
-    # another trusted private network and have reviewed the exposure.
-    @outside_vpn not remote_ip 10.8.0.0/24
+    # Grafana is VPN-only. Set GRAFANA_VPN_CIDR in vpn-stack/.env to the
+    # actual WireGuard client subnet configured in wg-easy.
+    @outside_vpn not remote_ip {$GRAFANA_VPN_CIDR:10.8.0.0/24}
     respond @outside_vpn "Forbidden: Grafana is available only over the VPN." 403
     reverse_proxy grafana:3000
 }
