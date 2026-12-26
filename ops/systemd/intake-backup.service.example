@@ -1,0 +1,18 @@
+[Unit]
+Description=Create and encrypt an off-host intake database backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/vpntool/intake-backup.env
+ExecStart=/usr/bin/env bash ${VPNTOOL_ROOT}/bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
+ExecStartPost=/usr/bin/env bash ${VPNTOOL_ROOT}/shared/backup/upload-encrypted-backups.sh ${BACKUP_DIR} ${RCLONE_REMOTE}
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
