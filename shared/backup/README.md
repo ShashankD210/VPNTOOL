@@ -25,6 +25,20 @@ Schedule the script after each local backup completes, using a dedicated unprivi
 
 The script uses `rclone copyto` and `rclone cat`; it does not delete remote objects. It verifies transfer integrity, not provider durability, credential recovery, or a full application restore.
 
+## Off-site recovery controls
+
+Treat storage retention and encryption-key recovery as separate controls. A successful upload/readback proves transfer integrity only; it does not prove that an administrator can recover the data after host loss, credential loss, accidental deletion, or a compromised storage account.
+
+Before enabling scheduled uploads, document and verify the following for each independent backup destination:
+
+1. **Versioning and retention:** Enable object versioning and, where supported, object lock/immutability on the underlying bucket or storage container. Apply a retention period aligned with the documented recovery-point objective, legal/privacy obligations, and the sensitivity of vulnerability reports and VPN private keys. Configure lifecycle expiry deliberately; do not retain sensitive intake data indefinitely by default.
+2. **Least-privilege storage access:** Use a dedicated upload identity scoped to the backup prefix. Prefer write-only or append-only permissions for the backup job and a separate read/restore identity for recovery. Deny routine delete and retention-bypass permissions where the provider supports them. Keep storage-administrator credentials separate from host credentials.
+3. **Independent key escrow:** Escrow the rclone crypt password and salt, rclone configuration needed to identify the remote, and the underlying storage recovery credentials in an approved secrets manager or offline recovery vault. The escrow must be independent of the backup host and the backup bucket. Restrict access, record who can authorize retrieval, and test emergency retrieval with the designated recovery operators. Never put these values in Git, CI variables unless required for CI, or in the same storage account they protect.
+4. **Recovery verification:** At least quarterly, retrieve an older version and the latest backup using the documented restore identity, recover the crypt keys from escrow, verify checksums and SQLite integrity, and perform the isolated VPN/intake restore rehearsal. Record the backup timestamp, restored version, measured recovery time (RTO), data-loss window (RPO), operator, and corrective actions.
+5. **Alerting and ownership:** Route failed backup/upload units and failed restore drills to an actively monitored channel. Assign an owner and backup owner for storage policy, key escrow, and restore testing. Re-test the alert path after changing systemd units, credentials, or notification adapters.
+
+Do not mark off-site recovery complete until a recovery operator who did not configure the backup host can retrieve the escrowed keys and restore a test backup using only the documented procedure. Provider-side versioning, immutability, IAM, and lifecycle policies must be configured and verified in the storage provider's control plane; this repository cannot apply those account settings.
+
 ## Example systemd scheduling
 
 The repository includes separate example service/timer pairs under `ops/systemd/` for the VPN host and intake host. They run the local backup first, then invoke the encrypted uploader as `ExecStartPost`; a failed local backup therefore does not proceed to upload. The timers use persistent daily schedules with randomized delays. Both backup services also use `OnFailure=` to start a shared alert-handler unit when the backup or encrypted upload fails. The handler always writes a clear error to the system journal and optionally invokes a host-installed notification adapter.
