@@ -5,13 +5,13 @@ FROM golang:1.27.5-alpine AS build
 ARG PROMETHEUS_VERSION
 # SHA-256 published for the matching official Prometheus v3.17.0 UI release asset.
 ARG PROMETHEUS_WEB_UI_SHA256=7ccce00ce1179e1b9efb28c82b63b6bed11b6503be9a371cb364f6be9cb84d01
-RUN apk add --no-cache ca-certificates git make wget
+RUN apk add --no-cache ca-certificates curl git make
 WORKDIR /src
 RUN git clone --depth 1 --branch "v${PROMETHEUS_VERSION}" https://github.com/prometheus/prometheus.git .
 # Prometheus' builtinassets build tag requires the generated embed.go file.
 # Use the official prebuilt UI archive to avoid Node/npm and verify it against
 # the pinned SHA-256 before extracting or embedding any release assets.
-RUN wget -qO "/tmp/prometheus-web-ui-${PROMETHEUS_VERSION}.tar.gz" \
+RUN curl -fsSL -o "/tmp/prometheus-web-ui-${PROMETHEUS_VERSION}.tar.gz" \
       "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/prometheus-web-ui-${PROMETHEUS_VERSION}.tar.gz" \
     && echo "${PROMETHEUS_WEB_UI_SHA256}  /tmp/prometheus-web-ui-${PROMETHEUS_VERSION}.tar.gz" | sha256sum -c - \
     && tar -xzf "/tmp/prometheus-web-ui-${PROMETHEUS_VERSION}.tar.gz" -C web/ui \
