@@ -48,6 +48,8 @@ def main() -> None:
         service = parse_unit(UNITS / f"{name}.service.example")
         timer = parse_unit(UNITS / f"{name}.timer.example")
 
+        assert service.has_section("Unit"), f"{name}: missing [Unit]"
+        assert service["Unit"].get("onfailure") == "backup-alert@%n.service"
         assert service.has_section("Service"), f"{name}: missing [Service]"
         settings = service["Service"]
         for key, value in REQUIRED_SERVICE_SETTINGS.items():
@@ -66,6 +68,14 @@ def main() -> None:
         assert timer_settings.get("oncalendar") == expected["timer"]
         assert timer_settings.get("persistent") == "true"
         assert timer_settings.get("unit") == f"{name}.service"
+
+    alert = parse_unit(UNITS / "backup-alert@.service.example")
+    assert alert.has_section("Service"), "backup alert handler missing [Service]"
+    alert_settings = alert["Service"]
+    assert alert_settings.get("type") == "oneshot"
+    assert "logger" in alert_settings.get("execstart", "")
+    assert "backup-alert" in alert_settings.get("execstart", "")
+    assert alert_settings.get("execstartpost", "").startswith("-/usr/local/sbin/")
 
     print("Backup systemd unit examples passed static validation.")
 
