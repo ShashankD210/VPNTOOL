@@ -34,7 +34,7 @@ The old `weejewel/wg-easy` data format is not upgraded in place. Follow [vpn-sta
 
 ### Backups and restore
 
-Schedule `vpn-stack/scripts/backup-vpn.sh` nightly and `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` according to your recovery-point objective. Store backups encrypted off-host; archives contain VPN private keys. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
+Schedule `vpn-stack/scripts/backup-vpn.sh` nightly and `bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh` according to your recovery-point objective. The VPN archive includes WireGuard, Caddy certificate/configuration, Prometheus, and Grafana state when those data directories exist; it deliberately excludes deployment `.env` files, so retain secrets in a separate encrypted secret store. Store backups encrypted off-host; archives contain VPN private keys and service credentials. Run `bash vpn-stack/scripts/verify-backup.sh` on each archive and perform an isolated-host restore rehearsal using [vpn-stack/RESTORE-DRILL.md](vpn-stack/RESTORE-DRILL.md) at least quarterly. Archive verification alone is not a successful live restore test.
 
 ## BBP / VDP intake tool
 
