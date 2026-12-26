@@ -62,7 +62,11 @@ services:
       - no-new-privileges:true
 
   prometheus:
-    image: prom/prometheus:v3.17.0
+    image: vpntool/prometheus:v3.17.0-hardened
+    build:
+      context: ./prometheus
+      args:
+        PROMETHEUS_VERSION: 3.17.0
     container_name: prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
