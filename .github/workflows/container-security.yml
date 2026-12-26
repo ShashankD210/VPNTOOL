@@ -35,6 +35,7 @@ jobs:
           bash -n vpn-stack/scripts/verify-backup.sh
           bash vpn-stack/scripts/test-backup-archive.sh
           bash -n vpn-stack/scripts/check-wg.sh
+          bash -n shared/backup/upload-encrypted-backups.sh
           bash -n bbp-vdp-program/intake-tool/scripts/backup-intake-db.sh
           bash -n bbp-vdp-program/intake-tool/scripts/restore-intake-db.sh
           bash -n vpn-stack/netmaker/install-netmaker.sh
@@ -42,7 +43,7 @@ jobs:
           bash -n vpn-stack/netmaker/restore-netmaker.sh
           sudo apt-get update -qq
           sudo apt-get install -y shellcheck
-          shellcheck -S error vpn-stack/scripts/*.sh vpn-stack/netmaker/*.sh bbp-vdp-program/intake-tool/scripts/*.sh
+          shellcheck -S error vpn-stack/scripts/*.sh vpn-stack/netmaker/*.sh bbp-vdp-program/intake-tool/scripts/*.sh shared/backup/*.sh
 
       - name: Pull pinned production images
         run: |
