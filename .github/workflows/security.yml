@@ -34,6 +34,8 @@ jobs:
         run: pytest -q
       - name: Audit Python dependencies
         run: pip-audit -r bbp-vdp-program/intake-tool/app/requirements.txt
+      - name: Test backup alert webhook adapter
+        run: python3 -m unittest discover -s ops/backup-alert -p 'test_*.py' -v
 
   compose-validation:
     runs-on: ubuntu-latest
