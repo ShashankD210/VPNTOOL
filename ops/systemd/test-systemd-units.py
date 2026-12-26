@@ -49,7 +49,7 @@ def main() -> None:
         timer = parse_unit(UNITS / f"{name}.timer.example")
 
         assert service.has_section("Unit"), f"{name}: missing [Unit]"
-        assert service["Unit"].get("onfailure") == f"backup-alert@{name}.service"
+        assert service["Unit"].get("onfailure") == "backup-alert@%n.service"
         assert service.has_section("Service"), f"{name}: missing [Service]"
         settings = service["Service"]
         for key, value in REQUIRED_SERVICE_SETTINGS.items():
