@@ -63,7 +63,7 @@ jobs:
 
       - name: Smoke-test hardened Caddy runtime and VPN CIDR configuration
         run: |
-          docker run --rm --entrypoint /usr/bin/caddy vpntool/caddy:2.11.9-hardened version | grep -F 'v2.11.9'
+          test "$(docker run --rm --entrypoint /usr/bin/caddy vpntool/caddy:2.11.9-hardened version)" = "v2.11.9"
           docker run --rm --entrypoint /usr/bin/caddy \
             -e GRAFANA_VPN_CIDR=10.77.0.0/16 \
             -v "$GITHUB_WORKSPACE/vpn-stack/Caddyfile:/etc/caddy/Caddyfile:ro" \
