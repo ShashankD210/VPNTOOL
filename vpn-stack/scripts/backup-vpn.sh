@@ -42,6 +42,18 @@ if [[ "$found_wg_data" != true ]]; then
   exit 1
 fi
 
+# Preserve the other persistent services too. These directories may not exist
+# before first deployment; include each one once it has been initialized.
+for data_dir in \
+  "$STACK_DIR/data/caddy_data" \
+  "$STACK_DIR/data/caddy_config" \
+  "$STACK_DIR/data/prometheus" \
+  "$STACK_DIR/data/grafana"; do
+  if [[ -d "$data_dir" ]]; then
+    TARGETS+=("$data_dir")
+  fi
+done
+
 # Archive relative paths (rather than absolute paths) so restore is portable.
 RELATIVE_TARGETS=()
 for target in "${TARGETS[@]}"; do
