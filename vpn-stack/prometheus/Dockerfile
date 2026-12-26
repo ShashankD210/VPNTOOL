@@ -18,7 +18,7 @@ RUN go get golang.org/x/net@v0.64.0 \
       -ldflags="-s -w -X github.com/prometheus/common/version.Version=${PROMETHEUS_VERSION} -X github.com/prometheus/common/version.Revision=${PROMETHEUS_REVISION}" \
       -o /out/promtool ./cmd/promtool
 
-FROM prom/prometheus:${PROMETHEUS_VERSION}
+FROM prom/prometheus:v${PROMETHEUS_VERSION}
 COPY --from=build --chown=65534:65534 /out/prometheus /bin/prometheus
 COPY --from=build --chown=65534:65534 /out/promtool /bin/promtool
 USER 65534:65534
