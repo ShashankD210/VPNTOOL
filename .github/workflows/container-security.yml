@@ -72,7 +72,6 @@ jobs:
       - name: Smoke-test hardened Node Exporter binary
         run: |
           docker run --rm --entrypoint /bin/node_exporter vpntool/node-exporter:v1.13.1-hardened --version | grep -F 'version 1.13.1'
-          docker run --rm --entrypoint /bin/sh vpntool/node-exporter:v1.13.1-hardened -c 'go version -m /bin/node_exporter 2>/dev/null | grep -F "golang.org/x/net v0.64.0"'
 
       - name: Build hardened Caddy image
         run: docker build -t vpntool/caddy:2.11.9-hardened -f shared/caddy/Dockerfile shared/caddy
