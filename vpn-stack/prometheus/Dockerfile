@@ -21,6 +21,7 @@ RUN go get golang.org/x/net@v0.64.0 \
 FROM prom/prometheus:${PROMETHEUS_VERSION}
 COPY --from=build --chown=65534:65534 /out/prometheus /bin/prometheus
 COPY --from=build --chown=65534:65534 /out/promtool /bin/promtool
+USER 65534:65534
 LABEL org.opencontainers.image.title="Prometheus hardened rebuild" \
       org.opencontainers.image.version="${PROMETHEUS_VERSION}-hardened" \
       org.opencontainers.image.source="https://github.com/prometheus/prometheus"
