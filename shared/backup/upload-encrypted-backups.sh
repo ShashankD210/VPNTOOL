@@ -11,7 +11,6 @@ fi
 BACKUP_DIR="$(cd "$1" && pwd)"
 REMOTE="$2"
 REMOTE_NAME="${REMOTE%%:*}"
-REMOTE_PATH="${REMOTE#*:}"
 if [[ -z "$REMOTE_NAME" || "$REMOTE_NAME" == "$REMOTE" ]]; then
   echo "Remote must use rclone remote:path syntax." >&2
   exit 2
