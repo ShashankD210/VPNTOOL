@@ -18,6 +18,7 @@ RUN go get golang.org/x/net@v0.64.0 \
 
 FROM prom/node-exporter:v${NODE_EXPORTER_VERSION}
 COPY --from=build --chown=65534:65534 /out/node_exporter /bin/node_exporter
+USER 65534:65534
 LABEL org.opencontainers.image.title="Node Exporter hardened rebuild" \
       org.opencontainers.image.version="${NODE_EXPORTER_VERSION}-hardened" \
       org.opencontainers.image.source="https://github.com/prometheus/node_exporter"
