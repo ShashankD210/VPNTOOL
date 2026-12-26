@@ -5,7 +5,7 @@ FROM golang:1.27.5-alpine AS build
 ARG PROMETHEUS_VERSION
 # SHA-256 published for the matching official Prometheus v3.17.0 UI release asset.
 ARG PROMETHEUS_WEB_UI_SHA256=7ccce00ce1179e1b9efb28c82b63b6bed11b6503be9a371cb364f6be9cb84d01
-RUN apk add --no-cache ca-certificates curl git make
+RUN apk add --no-cache bash ca-certificates curl git make
 WORKDIR /src
 RUN git clone --depth 1 --branch "v${PROMETHEUS_VERSION}" https://github.com/prometheus/prometheus.git .
 # Prometheus' builtinassets build tag requires the generated embed.go file.
