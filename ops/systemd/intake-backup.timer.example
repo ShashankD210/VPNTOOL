@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly intake database backup and encrypted off-site upload
+
+[Timer]
+OnCalendar=*-*-* 02:45:00
+RandomizedDelaySec=15m
+Persistent=true
+Unit=intake-backup.service
+
+[Install]
+WantedBy=timers.target
