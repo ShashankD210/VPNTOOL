@@ -50,6 +50,8 @@ jobs:
           bash -n vpn-stack/scripts/verify-backup.sh
           bash -n vpn-stack/scripts/test-backup-archive.sh
           bash vpn-stack/scripts/test-backup-archive.sh
+      - name: Validate backup systemd unit examples
+        run: python3 ops/systemd/test-systemd-units.py
 
   filesystem-scan:
     runs-on: ubuntu-latest
