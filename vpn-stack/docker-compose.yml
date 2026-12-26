@@ -51,7 +51,11 @@ services:
       - no-new-privileges:true
 
   node-exporter:
-    image: prom/node-exporter:v1.13.1
+    image: vpntool/node-exporter:v1.13.1-hardened
+    build:
+      context: ./node-exporter
+      args:
+        NODE_EXPORTER_VERSION: 1.13.1
     container_name: node-exporter
     expose:
       - "9100"
