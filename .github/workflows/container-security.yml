@@ -49,7 +49,7 @@ jobs:
 
       - name: Pull pinned production images
         run: |
-          docker compose -f vpn-stack/docker-compose.yml pull node-exporter grafana
+          docker compose -f vpn-stack/docker-compose.yml pull grafana
           docker pull ghcr.io/wg-easy/wg-easy:15.5.0
           docker compose -f bbp-vdp-program/intake-tool/docker-compose.yml pull redis
           docker pull gravitl/netmaker:v1.8.5
@@ -65,6 +65,13 @@ jobs:
         run: |
           docker run --rm --entrypoint /bin/prometheus vpntool/prometheus:v3.17.0-hardened --version | grep -F 'version 3.17.0'
           docker run --rm --entrypoint /bin/promtool vpntool/prometheus:v3.17.0-hardened --version | grep -F 'version 3.17.0'
+
+      - name: Build hardened Node Exporter image
+        run: docker compose -f vpn-stack/docker-compose.yml build node-exporter
+
+      - name: Smoke-test hardened Node Exporter binary
+        run: |
+          docker run --rm --entrypoint /bin/node_exporter vpntool/node-exporter:v1.13.1-hardened --version | grep -F 'version 1.13.1'
 
       - name: Build hardened Caddy image
         run: docker build -t vpntool/caddy:2.11.9-hardened -f shared/caddy/Dockerfile shared/caddy
@@ -136,7 +143,7 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
-          image-ref: prom/node-exporter:v1.13.1
+          image-ref: vpntool/node-exporter:v1.13.1-hardened
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"

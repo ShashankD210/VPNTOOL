@@ -15,7 +15,7 @@ The launcher scripts start the selected stack(s), but do not replace the pre-dep
 
 ## VPN stack
 
-The VPN stack pins reviewed image versions (wg-easy 15.5.0, Caddy 2.11.9 rebuilt with Go 1.27.5 and patched Go modules, Prometheus 3.17.0, Node Exporter 1.13.1, Grafana 13.4.1). Caddy and wg-easy are locally rebuilt from pinned upstream source commits; Dependabot tracks their build bases and all other image tags. Do not use floating `latest` tags.
+The VPN stack pins reviewed image versions (wg-easy 15.5.0, Caddy 2.11.9 rebuilt with Go 1.27.5 and patched Go modules, Prometheus 3.17.0, Node Exporter 1.13.1 rebuilt with Go 1.27.5 and golang.org/x/net 0.64.0, Grafana 13.4.1). Caddy, wg-easy, and Node Exporter are locally rebuilt from pinned upstream source versions; Node Exporter receives patched Go and x/net dependencies. Dependabot tracks their build bases and all other image tags. Do not use floating `latest` tags.
 
 ### Upgrade from legacy wg-easy
 
